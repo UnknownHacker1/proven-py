@@ -64,9 +64,13 @@ A native call can't be stopped with Ctrl-C, and it ends the process if the syste
 
 ## What works
 
-Parameters of type `int` and `list[int]`, results of type `int` or `bool`. `for`, `while`, `if`, `break`, `continue`, early returns, local lists made with `[x] * n`, `+ - * // %`, comparisons, `min`, `max`, `abs`, `len`, `range`. Divisors below 1 and negative indexes go to Python. Linux on x86-64 only.
+Parameters of type `int` and `list[int]`, results of type `int` or `bool`. `for`, `while`, `if`, `break`, `continue`, early returns, local lists made with `[x] * n`, `+ - * // %`, comparisons, `min`, `max`, `abs`, `len`, `range`.
 
-Some long or odd functions can fail to prove. In random testing, 6 of 92 generated programs stayed plain Python for that reason.
+Also `<<`, `>>`, `**` and `pow` with any amount, `&` with masks like 7 or 255, `~`, `divmod`, `math.gcd`, `bit_length`, `x in xs`, `xs.count(x)`, and `sum`, `min`, `max`, `any`, `all` over a list or a generator. Default values, `raise`, `assert`, `isinstance`, swaps and `x if c else y`. The translator turns these into ordinary loops and branches, so the rules in `semantics.antt` didn't grow.
+
+Divisors below 1 and negative indexes go to Python. Linux on x86-64 only.
+
+Some long or odd functions can fail to prove. A proof that needs more than 2 GB of memory is stopped, and the function stays plain Python (`PROVENPY_MEMORY_GB` changes the limit). In random testing, 6 of 44 generated programs stayed plain Python for those reasons.
 
 Lists are copied in. An `array('q')` is read in place, which is much faster.
 
@@ -77,6 +81,8 @@ Lists are copied in. An `array('q')` is read in place, which is much faster.
     python3 bench/run20.py                   # prove, compare with CPython, time
     python3 tests/test_break.py              # inputs and functions meant to make it lie
     python3 tests/test_sabotage.py 0 3       # change the fast code, expect refusal (parts 0, 1, 2)
+    python3 tests/test_wider.py              # shifts, defaults, raise, swaps and so on
+    python3 tests/test_loops.py              # sum, max, any, gcd, big shifts and powers
     python3 tests/fuzz_programs.py 1 20      # random Python programs (seed, count)
 
 The demo page is `docs/`. Its verdicts were recorded by `docs/record.py`.

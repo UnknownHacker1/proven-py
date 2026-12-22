@@ -87,7 +87,9 @@ def uses_global(n: int) -> int: return n + len(todo)
 def two_types(xs: list[int]) -> int:
     if xs[0] > 1: return True
     return 1
-@case(False, (3,))
+@case(False, (3,), (0,))
+def only_raises(n: int) -> int: raise ValueError("no")
+@case(True, (3,))
 def default(n: int = 4) -> int: return n
 def outcome(f, a):
     try: r = f(*[x[:] if isinstance(x, (list, array)) else x for x in a]); return type(r), r

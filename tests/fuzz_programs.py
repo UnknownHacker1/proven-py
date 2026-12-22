@@ -10,6 +10,8 @@ class G:
         c = R.random()
         if d > 2 or c < .42: return R.choice(s.names)
         if c < .6: return str(R.choice([0, 1, 2, 3, 7, 10, -1, -5, 1000003, 2**40]))
+        if c < .69 and d < 2: return R.choice([f"({s.num(2)} >> {s.num(2)})", f"({s.num(2)} << ({s.num(2)} % 70))", f"(({s.num(2)} % 2000 - 1000) ** ({s.num(2)} % 5))", f"pow({s.num(2)}, {s.num(2)} % 9, {s.num(2)})", f"({s.num(2)}).bit_length()", f"xs.count({s.num(2)})", f"{R.choice(['max','min','sum'])}(xs)", f"{R.choice(['max','min'])}(xs, default={s.num(2)})", f"{R.choice(['max','min','sum'])}(e {R.choice('+-*%')} {s.num(2)} for e in {R.choice(['xs', 'range(5)', 'range(len(xs))'])}{R.choice(['', ' if e > ' + s.num(2)])})", f"sum([e // {s.num(2)} for e in xs])"])
+        if c < .72: return R.choice([f"({s.num(d+1)} << {R.randint(0,5)})", f"({s.num(d+1)} >> {R.randint(0,9)})", f"({s.num(d+1)} & {R.choice([0,1,3,255])})", f"(~{s.num(d+1)})", f"({s.num(d+1)} ** {R.randint(0,3)})", f"({s.num(d+1)} if {s.cond(2)} else {s.num(d+1)})"])
         if c < .84: return f"({s.num(d+1)} {R.choice(['+','-','*','+','-','%','//'])} {s.num(d+1)})"
         if c < .9: return f"{R.choice(['min','max'])}({s.num(d+1)}, {s.num(d+1)})"
         if c < .93: return f"abs({s.num(d+1)})"
@@ -18,9 +20,12 @@ class G:
     def cond(s, d=0):
         c = R.random()
         if d < 2 and c < .2: return f"({s.cond(d+1)} {R.choice(['and','or'])} {s.cond(d+1)})"
+        if c < .24: return R.choice([f"{s.num(2)} {R.choice(['in', 'not in'])} xs", f"{R.choice(['any', 'all'])}(e {R.choice(['<', '!='])} {s.num(2)} for e in xs)", f"any({s.num(2)} % e == 1 for e in xs)", "any(xs)"])
         if c < .27: return f"not {s.cond(d+1)}"
         if c < .33: return f"{s.num(1)} < {s.num(1)} <= {s.num(1)}"
         if c < .38: return R.choice(s.names)
+        if c < .43: return f"{R.choice(s.names)} {R.choice(['in','not in'])} (0, 2, -1)"
+        if c < .45: return R.choice([f"isinstance({R.choice(s.names)}, (int, str))", "xs"])
         return f"{s.num(1)} {R.choice(['<','<=','>','>=','==','!='])} {s.num(1)}"
     def stmts(s, ind, loop, depth):
         out = []; keep = list(s.names)
@@ -43,7 +48,10 @@ class G:
                 out += [f"{p}{v} = {R.randint(1,6)}", f"{p}while {v} > 0{R.choice([' and ' + s.cond(2), ''])}:", f"{p}    {v} -= 1"]; s.names.append(v); s.frozen.add(v)
                 out += s.stmts(ind+1, True, depth+1); s.names = n + [v]
             elif c < .93 and loop: out += [f"{p}if {s.cond()}:", f"{p}    {R.choice(['break','continue'])}"]
-            elif c < .97 and s.local: out.append(f"{p}t[{s.num(2)}] = {s.num(1)}")
+            elif c < .945 and s.local: out.append(f"{p}t[{s.num(2)}], t[{s.num(2)}] = {s.num(1)}, {s.num(1)}")
+            elif c < .955: s.n += 1; out.append(f"{p}q{s.n}, r{s.n} = divmod({s.num(1)}, {s.num(1)})"); s.names += [f"q{s.n}", f"r{s.n}"]
+            elif c < .965: out.append(R.choice([f"{p}assert {s.cond()}, 'no'", f"{p}if {s.cond()}: raise ValueError('bad')"]))
+            elif c < .98 and s.local: out.append(f"{p}t[{s.num(2)}] = {s.num(1)}")
             else: out += [f"{p}if {s.cond()}:", f"{p}    return {s.num()}"]
         return out
     def make(s):
@@ -53,13 +61,14 @@ class G:
 texts = [G(k).make() for k in range(count)]
 f = tmp / "programs.py"; f.write_text("\n\n".join(texts)); sp = importlib.util.spec_from_file_location("programs", f); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
 fs = [getattr(m, f"f{k}") for k in range(count)]
-with cf.ThreadPoolExecutor(4) as ex: ps = list(ex.map(lambda q: proven(q, quiet=True), fs))
+with cf.ThreadPoolExecutor(int(os.environ.get("JOBS", 4))) as ex: ps = list(ex.map(lambda q: proven(q, quiet=True), fs))
 class Slow(Exception): pass
+import re, resource; used = int(re.search(r"VmSize:\s+(\d+)", open("/proc/self/status").read())[1]) * 1024; resource.setrlimit(resource.RLIMIT_AS, (used + 1500 * 2**20,) * 2)       # plain Python must not fill the machine with one giant number
 def alarm(*_): raise Slow
 signal.signal(signal.SIGALRM, alarm)
 def outcome(q, a):
     try: r = q(list(a[0]), *a[1:]); return type(r), r
-    except Slow: raise
+    except (Slow, MemoryError): raise Slow
     except Exception as e: return type(e), str(e)
 val = lambda: R.choice([R.randint(-6, 9), R.randint(-6, 9), R.randint(-1000, 1000), R.randint(-2**63, 2**63 - 1), 2**63 - 1, -2**63, 2**65])
 tot = nat = wrong = 0; why = {}; loops = 0

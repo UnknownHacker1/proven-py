@@ -20,8 +20,20 @@ def cache_dir():
     d = pathlib.Path(os.environ.get("PROVENPY_CACHE", "~/.cache/provenpy")).expanduser(); d.mkdir(parents=True, exist_ok=True); return d
 
 def run(args, cwd=None):
-    r = subprocess.run([str(a) for a in args], cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    return r.returncode, r.stdout
+    """Run a step. A proof that grows too big is stopped, so that it can't fill the computer's memory."""
+    limit = float(os.environ.get("PROVENPY_MEMORY_GB", 2)) * 2**30; page = os.sysconf("SC_PAGE_SIZE")
+    with tempfile.TemporaryFile("w+", encoding="utf8", errors="replace") as out:
+        p = subprocess.Popen([str(a) for a in args], cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT)
+        try:
+            while True:
+                try: p.wait(.05); break
+                except subprocess.TimeoutExpired: pass
+                try: used = int(pathlib.Path(f"/proc/{p.pid}/statm").read_text().split()[1]) * page
+                except (OSError, IndexError): continue
+                if used > limit: raise ProofFailed(f"it needs more than {limit / 2**30:g} GB of memory (PROVENPY_MEMORY_GB)")
+        finally:
+            if p.poll() is None: p.kill(); p.wait()
+        out.seek(0); return p.returncode, out.read()
 
 def step(T, W, crate, which, *extra):
     a = (T / f"toolchain/steps/{which}.args").read_text().splitlines()

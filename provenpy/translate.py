@@ -4,7 +4,7 @@ The specification is a set of flow equations, one per loop: "from this state, Py
 says that if the fast code answers `Some v`, then v is Python's answer under those equations. `None` means
 "hand this call back to Python" (a number would leave 64 bits, an index is out of range, a division by zero, ...).
 """
-import ast, re, textwrap
+import ast, copy, inspect, re, textwrap
 
 class Unsupported(Exception): pass
 
@@ -13,7 +13,8 @@ while for in as break continue return true false struct enum impl trait type use
 abbrev record data elim main specs proofs yield try do final macro override priv typeof unsized virtual abstract become super
 size has place item nonzero decoded cond length pos not S IsPython Gives lib std core alloc proven""".split())
 
-BUILTINS = ("len", "range", "min", "max", "abs")
+TYPES = ("int", "bool", "float", "complex", "str", "bytes", "list", "tuple", "dict", "set")
+BUILTINS = ("len", "range", "min", "max", "abs", "isinstance", "divmod", "sum", "any", "all", "pow") + TYPES
 INT, BOOL, LIST = "int", "bool", "list"
 RUST = {INT: "i64", BOOL: "bool", LIST: "Vec<i64>"}
 SPEC = {INT: "ℤ", BOOL: "Bool", LIST: "List ℤ"}
@@ -22,8 +23,187 @@ def lit(n):
     if not -2**63 < n < 2**63: raise Unsupported("a constant outside 64 bits")
     return (f"{n}i64" if n >= 0 else f"({n}i64)", f"(pos {n})" if n >= 0 else f"(negsuc {-n - 1})")
 
+def number(e):
+    """the value of an expression made only of whole-number constants, else None"""
+    if isinstance(e, ast.Constant) and type(e.value) is int: return e.value
+    if isinstance(e, ast.UnaryOp) and isinstance(e.op, ast.USub): x = number(e.operand); return None if x is None else -x
+    if isinstance(e, ast.BinOp):
+        a, b = number(e.left), number(e.right)
+        if a is None or b is None or max(abs(a), abs(b)) >= 2**64: return None
+        if isinstance(e.op, ast.Add): return a + b
+        if isinstance(e.op, ast.Sub): return a - b
+        if isinstance(e.op, ast.Mult): return a * b
+        if isinstance(e.op, ast.Pow) and 0 <= b <= 64: return a ** b
+    return None
+
+def simpler(e):
+    """x << 3 is x * 8, x >> 3 is x // 8, x & 7 is x % 8 and ~x is -1 - x, on whole numbers of any size and sign"""
+    if isinstance(e, ast.UnaryOp) and isinstance(e.op, ast.Invert): return ast.BinOp(ast.Constant(-1), ast.Sub(), e.operand)
+    if not isinstance(e, ast.BinOp): return None
+    a, b = number(e.left), number(e.right)
+    if isinstance(e.op, (ast.LShift, ast.RShift)) and b is not None and 0 <= b <= 62:
+        return ast.BinOp(e.left, ast.Mult() if isinstance(e.op, ast.LShift) else ast.FloorDiv(), ast.Constant(2 ** b))
+    if isinstance(e.op, ast.BitAnd):
+        x, m = (e.left, b) if b is not None else (e.right, a)
+        if m is not None and 0 <= m < 2**62 and m & (m + 1) == 0: return ast.BinOp(x, ast.Mod(), ast.Constant(m + 1))
+    return None
+
 class V:                                   # a value: its native atom, its spec expression, its type
     def __init__(s, n, p, t): s.n, s.p, s.t = n, p, t
+
+class Forget(ast.stmt):                    # our own step: some temporary names end here
+    def __init__(s, names): super().__init__(); s.names = names
+
+def parse(text, **parts):
+    """statements from text, with the names in `parts` replaced by names or expressions"""
+    class Put(ast.NodeTransformer):
+        def visit_Name(s, n):
+            v = parts.get(n.id, n); return ast.Name(v, n.ctx) if isinstance(v, str) else copy.deepcopy(v)
+    return [Put().visit(x) for x in ast.parse(inspect.cleandoc(text)).body]
+
+class Unroll:
+    """Operations that need a loop become one, placed just before their statement: x >> k, x ** k, sum(xs), max(xs), any(...), v in xs, ...
+    Expressions have no side effects here, so working one out early can only hand the call back to Python, never change an answer.
+    A number in the native code always fits 64 bits, so shifting by more than 64 is the same as shifting by 64."""
+    def __init__(s, f):
+        s.f = f; s.n = 0; s.pre = []; s.new = []
+        s.own = {a.arg for a in ast.walk(f) if isinstance(a, ast.arg)} | {n.id for n in ast.walk(f) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+    def run(s): s.f.body = s.block(s.f.body); return s.f
+    def name(s): s.n += 1; x = f"made_{s.n}"; s.new.append(x); return x
+    def add(s, text, **parts): s.pre += s.block(parse(text, **parts))
+
+    def pull(s, e):
+        """-> (the statements to run first, what is left of e, the names they made)"""
+        old = s.pre, s.new; s.pre, s.new = [], []
+        e = s.expr(e); got = s.pre, e, s.new; s.pre, s.new = old
+        return got
+
+    def expr(s, e):
+        if not isinstance(e, ast.expr): return e
+        if isinstance(e, ast.Call): x = s.scan(e)
+        else: x = None
+        if x is not None: return x
+        if isinstance(e, (ast.GeneratorExp, ast.ListComp, ast.SetComp, ast.DictComp, ast.Lambda)): return e
+        e = copy.copy(e)
+        for k, v in ast.iter_fields(e): setattr(e, k, [s.expr(x) for x in v] if isinstance(v, list) else s.expr(v))
+        if number(e) is not None: return e
+        if isinstance(e, ast.BinOp) and simpler(e) is None:
+            if isinstance(e.op, (ast.LShift, ast.RShift)):
+                r, k, i = s.name(), s.name(), s.name()
+                s.add(f"r = X\nk = K\nif k < 0: raise ValueError\nk = min(k, 64)\nfor i in range(k): r = r {'*' if isinstance(e.op, ast.LShift) else '//'} 2", r=r, k=k, i=i, X=e.left, K=e.right); return ast.Name(r, ast.Load())
+            if isinstance(e.op, ast.Pow) and not 0 <= (number(e.right) if number(e.right) is not None else -1) <= 64: return s.power(e.left, e.right)
+        if isinstance(e, ast.Compare) and len(e.ops) == 1 and isinstance(e.ops[0], (ast.In, ast.NotIn)) and isinstance(e.comparators[0], ast.Name):
+            r, x, v = s.name(), s.name(), s.name()
+            s.add("x = X\nr = 0\nfor v in XS:\n    if v == x:\n        r = 1\n        break", r=r, x=x, v=v, X=e.left, XS=e.comparators[0])
+            return ast.Compare(ast.Name(r, ast.Load()), [ast.Eq()], [ast.Constant(int(isinstance(e.ops[0], ast.In)))])
+        return e
+
+    def power(s, x, k):
+        r, b, n = s.name(), s.name(), s.name()              # below 0 Python gives a float: its call
+        s.add("""b = X
+                 n = K
+                 if n < 0: raise ValueError
+                 r = 1
+                 while n > 0:
+                     if n % 2 == 1: r = r * b
+                     n = n // 2
+                     if n > 0: b = b * b""", r=r, b=b, n=n, X=x, K=k); return ast.Name(r, ast.Load())
+
+    def scan(s, e):
+        """a call that walks a list or a range, or None"""
+        kw = {k.arg: k.value for k in e.keywords}; a = e.args
+        if any(isinstance(x, ast.Starred) for x in a): return None
+        if isinstance(e.func, ast.Attribute) and not kw:
+            x, m = e.func.value, e.func.attr
+            if m == "bit_length" and not a:
+                r, q = s.name(), s.name(); s.add("q = abs(X)\nr = 0\nwhile q > 0:\n    q = q // 2\n    r = r + 1", r=r, q=q, X=s.expr(x)); return ast.Name(r, ast.Load())
+            if m == "gcd" and isinstance(x, ast.Name) and x.id == "math" and "math" not in s.own and len(a) == 2:
+                p, q = s.name(), s.name(); s.add("p = abs(X)\nq = abs(Y)\nwhile q > 0: p, q = q, p % q", p=p, q=q, X=s.expr(a[0]), Y=s.expr(a[1])); return ast.Name(p, ast.Load())
+            if m == "count" and isinstance(x, ast.Name) and len(a) == 1:
+                r, w, v = s.name(), s.name(), s.name(); s.add("w = X\nr = 0\nfor v in XS:\n    if v == w: r = r + 1", r=r, w=w, v=v, X=s.expr(a[0]), XS=x); return ast.Name(r, ast.Load())
+            return None
+        if not isinstance(e.func, ast.Name) or e.func.id in s.own: return None
+        fn = e.func.id
+        if fn == "pow" and not kw and len(a) == 2: return s.expr(ast.BinOp(a[0], ast.Pow(), a[1]))
+        if fn == "pow" and not kw and len(a) == 3:
+            r, b, n, m = (s.name() for _ in range(4))       # below 0 Python looks for an inverse: its call
+            s.add("""b = X
+                     n = K
+                     m = M
+                     if n < 0: raise ValueError
+                     r = 1 % m
+                     b = b % m
+                     while n > 0:
+                         if n % 2 == 1: r = r * b % m
+                         n = n // 2
+                         if n > 0: b = b * b % m""", r=r, b=b, n=n, m=m, X=s.expr(a[0]), K=s.expr(a[1]), M=s.expr(a[2])); return ast.Name(r, ast.Load())
+        if fn not in ("sum", "min", "max", "any", "all") or not a: return None
+        g = a[0]; made = isinstance(g, (ast.GeneratorExp, ast.ListComp))
+        if not made and not isinstance(g, ast.Name): return None
+        if fn == "sum": ok = len(a) <= 2 and not kw
+        elif fn in ("min", "max"): ok = len(a) == 1 and set(kw) <= {"default"}
+        else: ok = len(a) == 1 and not kw and not isinstance(g, ast.ListComp)     # any([...]) works out every item first
+        if not ok: return None
+        r, v = s.name(), s.name()
+        if made:
+            if len(g.generators) != 1 or g.generators[0].is_async or not isinstance(g.generators[0].target, ast.Name): return None
+            c = g.generators[0]; old = c.target.id
+            class Rename(ast.NodeTransformer):
+                def visit_Name(q, n): return ast.Name(v, n.ctx) if n.id == old else n
+            item = Rename().visit(copy.deepcopy(g.elt)); tests = [Rename().visit(copy.deepcopy(t)) for t in c.ifs]; over = s.expr(c.iter)
+        else: item, tests, over = ast.Name(v, ast.Load()), [], g
+        def each(body):
+            for t in reversed(tests): body = [ast.If(t, body, [])]
+            return s.block([ast.For(ast.Name(v, ast.Store()), over, body, [])])
+        R = ast.Name(r, ast.Load())
+        if fn == "sum":
+            s.add("r = S", r=r, S=s.expr(a[1]) if len(a) == 2 else ast.Constant(0)); s.pre += each(parse("r = r + X", r=r, X=item)); return R
+        if fn in ("any", "all"):
+            s.add("r = N", r=r, N=ast.Constant(int(fn == "all"))); hit = item if fn == "any" else ast.UnaryOp(ast.Not(), item)
+            s.pre += each([ast.If(hit, parse(f"r = {int(fn == 'any')}", r=r) + [ast.Break()], [])]); return ast.Compare(R, [ast.Eq()], [ast.Constant(1)])
+        w, seen = s.name(), s.name(); s.add("r = 0\nseen = 0", r=r, seen=seen)
+        s.pre += each(parse(f"w = X\nif seen == 0:\n    r = w\n    seen = 1\nelif w {'>' if fn == 'max' else '<'} r: r = w", w=w, r=r, seen=seen, X=item))
+        if "default" in kw: s.add("if seen == 0: r = D", r=r, seen=seen, D=s.expr(kw["default"]))
+        else: s.add("if seen == 0: raise ValueError", seen=seen)
+        return R
+
+    def needs(s, e): return bool(s.pull(e)[0])
+
+    def block(s, body): return [y for x in body for y in s.stmt(x)]
+
+    def stmt(s, x):
+        if isinstance(x, ast.If):
+            t = x.test
+            if isinstance(t, ast.UnaryOp) and isinstance(t.op, ast.Not) and s.needs(t): return s.stmt(ast.If(t.operand, x.orelse or [ast.Pass()], x.body))
+            if isinstance(t, ast.BoolOp) and any(map(s.needs, t.values[1:])):      # keep Python's short cut
+                rest = t.values[1] if len(t.values) == 2 else ast.BoolOp(t.op, t.values[1:])
+                inner = [ast.If(rest, x.body, x.orelse)]
+                return s.stmt(ast.If(t.values[0], inner, x.orelse) if isinstance(t.op, ast.And) else ast.If(t.values[0], x.body, inner))
+            pre, t, new = s.pull(t); gone = [Forget(new)] if new else []
+            return pre + [ast.If(t, gone + s.block(copy.deepcopy(x.body)), gone + s.block(copy.deepcopy(x.orelse)))]
+        if isinstance(x, ast.While):
+            if not x.orelse and s.needs(x.test): return [ast.While(ast.Constant(True), s.block([ast.If(x.test, [ast.Pass()], [ast.Break()])] + x.body), [])]
+            return [ast.While(x.test, s.block(x.body), x.orelse)]
+        if isinstance(x, ast.For):
+            pre, it, new = s.pull(x.iter); return pre + [ast.For(x.target, it, s.block(x.body), x.orelse)] + ([Forget(new)] if new else [])
+        if isinstance(x, (ast.Return, ast.Assign)) and isinstance(x.value, ast.IfExp) and (s.needs(x.value.body) or s.needs(x.value.orelse)):
+            def with_(v): y = copy.copy(x); y.value = v; return [y]
+            return s.stmt(ast.If(x.value.test, with_(x.value.body), with_(x.value.orelse)))
+        if isinstance(x, ast.Return) and isinstance(x.value, ast.BoolOp) and any(map(s.needs, x.value.values[1:])):
+            v = x.value; first = v.values[0]
+            if isinstance(first, ast.Compare) or isinstance(first, ast.UnaryOp) and isinstance(first.op, ast.Not):
+                rest = [ast.Return(v.values[1] if len(v.values) == 2 else ast.BoolOp(v.op, v.values[1:]))]; end = [ast.Return(ast.Constant(isinstance(v.op, ast.Or)))]
+                return s.stmt(ast.If(first, rest, end) if isinstance(v.op, ast.And) else ast.If(first, end, rest))
+        if isinstance(x, ast.AugAssign) and isinstance(x.op, (ast.LShift, ast.RShift, ast.Pow)):
+            return s.stmt(ast.Assign([x.target], ast.BinOp(ast.parse(ast.unparse(x.target), mode="eval").body, x.op, x.value)))
+        if isinstance(x, (ast.Return, ast.Assign, ast.AugAssign, ast.AnnAssign, ast.Assert)):
+            x = copy.copy(x); pre = []; new = []
+            for k in ("value", "test", "target", "targets"):
+                v = getattr(x, k, None)
+                if isinstance(v, list): got = [s.pull(q) for q in v]; pre += [q for g in got for q in g[0]]; new += [q for g in got for q in g[2]]; setattr(x, k, [g[1] for g in got])
+                elif v is not None: p, v, n = s.pull(v); pre += p; new += n; setattr(x, k, v)
+            return pre + [x] + ([Forget(new)] if new and not isinstance(x, ast.Return) else [])
+        return [x]
 
 class Translator:
     def __init__(self, src, name=None):
@@ -35,11 +215,12 @@ class Translator:
         for n in ast.walk(f):
             if isinstance(n, (ast.Name, ast.arg)):
                 x = n.id if isinstance(n, ast.Name) else n.arg
-                if not x.isascii() or re.fullmatch(r"(i|end|step)_\d+", x): raise Unsupported(f"the name {x}")
+                if not x.isascii() or re.fullmatch(r"(i|end|step)_\d+|hold_\d+_\d+|made_\d+", x): raise Unsupported(f"the name {x}")
         for n in ast.walk(f):
             if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store) and n.id in BUILTINS: raise Unsupported(f"{n.id} is redefined")
         a = f.args
-        if a.vararg or a.kwarg or a.kwonlyargs or a.defaults or a.posonlyargs: raise Unsupported("only plain parameters")
+        if a.vararg or a.kwarg or a.kwonlyargs or a.posonlyargs: raise Unsupported("only plain parameters")
+        f = self.f = Unroll(f).run()
         self.params = []
         for p in a.args:
             t = ast.unparse(p.annotation) if p.annotation else ""
@@ -73,7 +254,22 @@ class Translator:
         x = self.fresh(); self.line(ind, f"let {x} = {fn}({', '.join(args)});")
         return k(V(x, spec, t))
 
+    def known(self, e, env):
+        """isinstance on a whole number has one answer: the glue only lets plain ints in"""
+        if isinstance(e, ast.Call) and isinstance(e.func, ast.Name) and e.func.id == "isinstance" and "isinstance" not in env and len(e.args) == 2 and not e.keywords and isinstance(e.args[0], ast.Name) and e.args[0].id in env:
+            ts = e.args[1].elts if isinstance(e.args[1], ast.Tuple) else [e.args[1]]; t = env[e.args[0].id].t
+            if t != LIST and all(isinstance(x, ast.Name) and x.id in TYPES and x.id not in env for x in ts):
+                return ast.Constant(bool({x.id for x in ts} & ({"int"} if t == INT else {"int", "bool"})))
+        return e
+
+    def give_up(self, ind):                 # Python takes the call: it will raise the error, or return the None
+        self.line(ind, "return None;"); return "None"
+
     def expr(self, e, env, ind, k):
+        e = self.known(e, env)
+        if isinstance(e, ast.BinOp) and number(e) is not None: return k(V(*lit(number(e)), INT))
+        if simpler(e) is not None: return self.expr(simpler(e), env, ind, k)
+        if isinstance(e, ast.IfExp): return self.branch(e.test, env, ind, lambda i: self.expr(e.body, env, i, k), lambda i: self.expr(e.orelse, env, i, k))
         if isinstance(e, ast.Constant):
             if e.value is True or e.value is False:
                 w = "true" if e.value else "false"; return k(V(w, w, BOOL))
@@ -119,6 +315,14 @@ class Translator:
                 self.want(x, INT); self.want(n, INT)
                 return self.call(ind, "repeated", [x.n, n.n], LIST, f"(repeated {x.p} {n.p})", None, k)
             return self.expr(e.left.elts[0], env, ind, lambda x: self.expr(e.right, env, ind, lambda n: mk(x, n)))
+        if isinstance(e.op, ast.Pow):
+            p = number(e.right)
+            if p is None or not 0 <= p <= 64: raise Unsupported("a power that isn't a small constant")
+            def power(x):
+                self.want(x, INT)
+                def more(acc, n): return k(acc) if n == 0 else self.call(ind, "mul", [acc.n, x.n], INT, f"({acc.p} *ℤ {x.p})", None, lambda v: more(v, n - 1))
+                return k(V(*lit(1), INT)) if p == 0 else more(x, p - 1)
+            return self.expr(e.left, env, ind, power)
         ops = {ast.Add: ("add", "+ℤ"), ast.Sub: ("sub", "-ℤ"), ast.Mult: ("mul", "*ℤ")}
         def do(a, b):
             self.want(a, INT); self.want(b, INT)
@@ -140,6 +344,13 @@ class Translator:
 
     # ---- a condition: `yes` and `no` write each side and return its spec
     def branch(self, e, env, ind, yes, no):
+        e = self.known(e, env)
+        if isinstance(e, ast.Compare) and len(e.ops) == 1 and isinstance(e.ops[0], (ast.In, ast.NotIn)) and isinstance(e.comparators[0], (ast.Tuple, ast.List, ast.Set)):
+            xs = e.comparators[0].elts
+            if not isinstance(e.left, ast.Name) or not xs or any(number(x) is None for x in xs): raise Unsupported("`in`, except a variable among constants")
+            if isinstance(e.ops[0], ast.NotIn): yes, no = no, yes
+            tests = [ast.Compare(e.left, [ast.Eq()], [x]) for x in xs]
+            return self.branch(tests[0] if len(tests) == 1 else ast.BoolOp(ast.Or(), tests), env, ind, yes, no)
         if isinstance(e, ast.BoolOp):
             first, rest = e.values[0], e.values[1:]
             tail = rest[0] if len(rest) == 1 else ast.BoolOp(e.op, rest)
@@ -151,6 +362,7 @@ class Translator:
             return self.branch(ast.BoolOp(ast.And(), parts), env, ind, yes, no)
         if isinstance(e, ast.Constant) and type(e.value) in (bool, int): return (yes if e.value else no)(ind)
         def test(c):
+            if c.t == LIST: return self.pure(ind, "len", [self.ref(c)], INT, f"(size {c.p})", test)
             if c.t == INT: return self.pure(ind, "ne", [c.n, "0i64"], BOOL, f"(ne {c.p} (pos 0))", test)
             self.want(c, BOOL)
             self.line(ind, f"if {c.n} {{"); a = yes(ind + 1)
@@ -163,31 +375,31 @@ class Translator:
         if not stmts: return ctx["end"](env, ind)
         s, rest = stmts[0], stmts[1:]
         go = lambda env2: self.block(rest, env2, ind, ctx)
+        if isinstance(s, Forget): return go({x: v for x, v in env.items() if x not in s.names})
         if isinstance(s, ast.Pass) or isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant): return go(env)
         if isinstance(s, ast.Return):
-            if s.value is None: raise Unsupported("a return with no value")
+            if s.value is None or isinstance(s.value, ast.Constant) and s.value.value is None: return self.give_up(ind)
             def ret(v):
                 if v.t == LIST: raise Unsupported("returning a list")
                 if self.ret not in (None, v.t): raise Unsupported("returns of two types")
                 self.ret = v.t; self.line(ind, f"return Some({v.n});"); return f"Some {v.p}"
             def truth(e): return isinstance(e, ast.Compare) or isinstance(e, ast.Constant) and type(e.value) is bool or isinstance(e, ast.UnaryOp) and isinstance(e.op, ast.Not) or isinstance(e, ast.BoolOp) and all(map(truth, e.values))
             if isinstance(s.value, ast.BoolOp) and not truth(s.value): raise Unsupported("`and`/`or` between numbers, which gives a number")
-            if isinstance(s.value, (ast.BoolOp,)) or isinstance(s.value, ast.UnaryOp) and isinstance(s.value.op, ast.Not) or isinstance(s.value, ast.Compare) and len(s.value.ops) > 1:
+            if isinstance(s.value, (ast.BoolOp,)) or isinstance(s.value, ast.UnaryOp) and isinstance(s.value.op, ast.Not) or isinstance(s.value, ast.Compare) and (len(s.value.ops) > 1 or isinstance(s.value.ops[0], (ast.In, ast.NotIn))):
                 r = lambda w: (lambda i: self.block([ast.Return(ast.Constant(w))], env, i, ctx))
                 return self.branch(s.value, env, ind, r(True), r(False))
             return self.expr(s.value, env, ind, ret)
+        if isinstance(s, ast.Raise): return self.give_up(ind)
+        if isinstance(s, ast.Assert): return self.branch(s.test, env, ind, lambda i: self.block(rest, env, i, ctx), self.give_up)
         if isinstance(s, ast.AugAssign): return self.block([ast.Assign([s.target], ast.BinOp(ast.parse(ast.unparse(s.target), mode="eval").body, s.op, s.value))] + rest, env, ind, ctx)
         if isinstance(s, ast.AnnAssign) and s.value is not None: return self.block([ast.Assign([s.target], s.value)] + rest, env, ind, ctx)
         if isinstance(s, ast.Assign) and len(s.targets) == 1:
             t = s.targets[0]
             if isinstance(t, ast.Name): return self.expr(s.value, env, ind, lambda v: go(self.bind(env, t.id, v, ind)))
-            if isinstance(t, ast.Tuple) and isinstance(s.value, ast.Tuple) and len(t.elts) == len(s.value.elts) and all(isinstance(x, ast.Name) for x in t.elts):
-                def each(vals):
-                    if len(vals) < len(t.elts): return self.expr(s.value.elts[len(vals)], env, ind, lambda v: each(vals + [v]))
-                    e2 = env
-                    for x, v in zip(t.elts, vals): self.want(v, INT); e2 = self.bind(e2, x.id, v, ind)
-                    return go(e2)
-                return each([])
+            if isinstance(t, ast.Tuple) and isinstance(s.value, ast.Call) and isinstance(s.value.func, ast.Name) and s.value.func.id == "divmod" and "divmod" not in env and len(s.value.args) == 2 and not s.value.keywords:
+                s = ast.Assign(s.targets, ast.Tuple([ast.BinOp(s.value.args[0], op, s.value.args[1]) for op in (ast.FloorDiv(), ast.Mod())]))
+            if isinstance(t, ast.Tuple) and isinstance(s.value, ast.Tuple) and len(t.elts) == len(s.value.elts) and all(isinstance(x, (ast.Name, ast.Subscript)) for x in t.elts):
+                return self.several(t.elts, s.value.elts, rest, env, ind, ctx)
             if isinstance(t, ast.Subscript) and isinstance(t.value, ast.Name) and not isinstance(t.slice, ast.Slice):
                 name = t.value.id
                 def put(v, i):
@@ -197,6 +409,8 @@ class Translator:
                     self.line(ind, f"if !put(&mut {l.n}, {i.n}, {v.n}) {{ return None; }}")
                     return f"cond (has {l.p} {i.p}) ({go({**env, name: V(l.n, f'(put {l.p} {i.p} {v.p})', LIST)})}) None"
                 return self.expr(s.value, env, ind, lambda v: self.expr(t.slice, env, ind, lambda i: put(v, i)))
+        if isinstance(s, ast.Assign) and len(s.targets) > 1 and all(isinstance(t, (ast.Name, ast.Subscript)) for t in s.targets):
+            return self.several(s.targets, [s.value], rest, env, ind, ctx)
         if isinstance(s, ast.If):
             return self.branch(s.test, env, ind, lambda i: self.block(s.body + rest, env, i, ctx), lambda i: self.block(s.orelse + rest, env, i, ctx))
         if isinstance(s, ast.Break) and ctx.get("break"): return ctx["break"](env, ind)
@@ -204,6 +418,19 @@ class Translator:
         if isinstance(s, ast.While) and not s.orelse: return self.loop(s.test, s.body, None, env, ind, rest, ctx)
         if isinstance(s, ast.For) and not s.orelse and isinstance(s.target, ast.Name): return self.for_(s, env, ind, rest, ctx)
         raise Unsupported(f"the statement `{ast.unparse(s).splitlines()[0]}`")
+
+    def several(self, targets, values, rest, env, ind, ctx):
+        """All the values first, then the targets from left to right, as Python does."""
+        n = self.nsev = getattr(self, "nsev", 0) + 1; hold = [f"hold_{n}_{j}" for j in range(len(values))]
+        def each(vals):
+            if len(vals) < len(values): return self.expr(values[len(vals)], env, ind, lambda v: each(vals + [v]))
+            e2 = dict(env)
+            for h, v in zip(hold, vals):
+                if v.t == LIST: raise Unsupported("a list in an assignment to several names")
+                e2[h] = v
+            sets = [ast.Assign([t], ast.Name(hold[j if len(values) > 1 else 0], ast.Load())) for j, t in enumerate(targets)]
+            return self.block(sets + [Forget(hold)] + rest, e2, ind, ctx)
+        return each([])
 
     def bind(self, env, name, v, ind):
         if name in env and env[name].t != v.t: raise Unsupported(f"{name} changes type")
@@ -277,6 +504,7 @@ class Translator:
         env = {p: V("p_" + p, "s_" + p, t) for p, t in self.params}
         def fell(e, i): raise Unsupported("it can end without a return")
         start = self.block(self.f.body, env, 1, {"end": fell})
+        if self.ret is None: raise Unsupported("it never returns a number")
         R = SPEC[self.ret]; N = self.name; ps = self.params
         lists = [p for p, t in ps if t == LIST]
         ftype = lambda types: " → ".join([SPEC[t] for _, t in types] + [f"Option {R}"])
