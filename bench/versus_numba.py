@@ -13,5 +13,5 @@ def factorial(n: int) -> int:
 fast, mine = numba.njit(factorial), proven(factorial)
 assert mine.is_proven
 print("Python", sys.version.split()[0], "Numba", numba.__version__)
-for n in (20, 21):
+for n in (20, 21, 25):
     print(f"factorial({n})  Python {factorial(n)}  Numba {fast(n)}  @proven {mine(n)}")

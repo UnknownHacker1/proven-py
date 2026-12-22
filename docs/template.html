@@ -29,11 +29,17 @@ table{border-collapse:collapse;font-size:15px;margin:12px 0 15px}td,th{text-alig
 <p>I wanted a translator you don't have to trust. <code>@proven</code> turns your Python into machine code too, but the fast version can't run until there's a proof that it matches your Python.</p>
 <p><b>It's built for people who want the speed but can't live with a wrong answer.</b> If it has to choose between fast and right, it always picks right.</p>
 
+<h2>Why did it come out negative?</h2>
+<p>Machine code usually keeps a whole number in a fixed space of 64 bits. The biggest number that fits is 9,223,372,036,854,775,807. Multiplying 1 to 20 gives 2,432,902,008,176,640,000, which fits. Multiplying by 21 gives a number more than 5 times over the limit.</p>
+<p>When a number goes past the limit, it wraps around, like an old car's mileage counter rolling over from 999999 to 000000. The difference is that this counter doesn't roll over to zero. It rolls over to the lowest number it can hold, which is about minus 9 quintillion, and keeps counting up from there. Here it went around 3 times and happened to stop on a negative number.</p>
+<p>It doesn't always come out negative, and that's worse. Multiply 1 to 25 and Numba gives 7034535277573963776. It looks like a normal answer, but the real one is 15511210043330985984000000.</p>
+<p>Normal Python doesn't have this problem, because it gives a number more space whenever it needs it. That's also part of why it's slower. <code>@proven</code> uses the same 64 bits as Numba, but it checks every step to see if the result still fits. If it doesn't, it stops and lets normal Python do that call.</p>
+
 <h2>How it works</h2>
 <ol><li>It reads your Python and writes down exactly what it does.</li>
 <li>It writes a fast version, and proves that any answer it gives matches step 1. If the proof fails, your function stays normal Python.</li>
 <li>It turns the fast version into machine code and hooks it up to Python.</li></ol>
-<p>The fast version is allowed to say "I can't answer this one", but it's not allowed to guess. That's what happened with 21. It noticed the number wouldn't fit, stopped, and normal Python did that call instead. For 20 and below, the fast version answers by itself.</p>
+<p>The fast version is allowed to say "I can't answer this one", but it's not allowed to guess. That's what happened with 21. For 20 and below, the fast version answers by itself.</p>
 
 <h2>Try to break it</h2>
 <p>This is a harder function. It counts how many edits turn one list into another. Click anything with a dotted line under it. That puts a mistake in the fast version, and you'll see what the prover said about it. I ran every one of these for real and saved the answers, so nothing is being proved in your browser.</p>
