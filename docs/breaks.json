@@ -1,0 +1,406 @@
+{
+ "src": "def edit_distance(a: list[int], b: list[int]) -> int:\n    row = [0] * (len(b) + 1)\n    for j in range(len(b) + 1):\n        row[j] = j\n    for i in range(1, len(a) + 1):\n        diag = row[0]\n        row[0] = i\n        for j in range(1, len(b) + 1):\n            old = row[j]\n            if a[i - 1] == b[j - 1]:\n                row[j] = diag\n            else:\n                row[j] = 1 + min(diag, row[j], row[j - 1])\n            diag = old\n    return row[len(b)]",
+ "sites": [
+  {
+   "at": 65,
+   "old": "0",
+   "new": "1",
+   "accepted": false,
+   "wrong": null,
+   "goal": "l0-init",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 26.1
+  },
+  {
+   "at": 78,
+   "old": "+",
+   "new": "-",
+   "accepted": false,
+   "wrong": [
+    [],
+    [],
+    "0",
+    "IndexError"
+   ],
+   "goal": "l0-init",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 27.6
+  },
+  {
+   "at": 80,
+   "old": "1",
+   "new": "2",
+   "accepted": false,
+   "wrong": null,
+   "goal": "l0-init",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 27.8
+  },
+  {
+   "at": 109,
+   "old": "+",
+   "new": "-",
+   "accepted": false,
+   "wrong": [
+    [],
+    [
+     1
+    ],
+    "1",
+    "0"
+   ],
+   "goal": "l0-init",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 27.7
+  },
+  {
+   "at": 111,
+   "old": "1",
+   "new": "2",
+   "accepted": false,
+   "wrong": [
+    [],
+    [],
+    "0",
+    "IndexError"
+   ],
+   "goal": "l0-init",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 20.4
+  },
+  {
+   "at": 153,
+   "old": "1",
+   "new": "2",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [],
+    "1",
+    "0"
+   ],
+   "goal": "l1-init",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 21.3
+  },
+  {
+   "at": 163,
+   "old": "+",
+   "new": "-",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [],
+    "1",
+    "0"
+   ],
+   "goal": "l1-init",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 20.8
+  },
+  {
+   "at": 165,
+   "old": "1",
+   "new": "2",
+   "accepted": false,
+   "wrong": [
+    [],
+    [],
+    "0",
+    "1"
+   ],
+   "goal": "l1-init",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 20.8
+  },
+  {
+   "at": 188,
+   "old": "0",
+   "new": "1",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [],
+    "1",
+    "IndexError"
+   ],
+   "goal": "l2-init",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 31.1
+  },
+  {
+   "at": 203,
+   "old": "0",
+   "new": "1",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [],
+    "1",
+    "IndexError"
+   ],
+   "goal": "l2-init",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 30.8
+  },
+  {
+   "at": 233,
+   "old": "1",
+   "new": "2",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    "0",
+    "1"
+   ],
+   "goal": "l2-init",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 31.5
+  },
+  {
+   "at": 243,
+   "old": "+",
+   "new": "-",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    "0",
+    "1"
+   ],
+   "goal": "l2-init",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 30.2
+  },
+  {
+   "at": 245,
+   "old": "1",
+   "new": "2",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [],
+    "1",
+    "IndexError"
+   ],
+   "goal": "l2-init",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 23.7
+  },
+  {
+   "at": 293,
+   "old": "-",
+   "new": "+",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    "0",
+    "IndexError"
+   ],
+   "goal": "l2-preserved",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 22.7
+  },
+  {
+   "at": 295,
+   "old": "1",
+   "new": "2",
+   "accepted": false,
+   "wrong": [
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    "0",
+    "2"
+   ],
+   "goal": "l2-preserved",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 22.3
+  },
+  {
+   "at": 298,
+   "old": "==",
+   "new": "!=",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    "0",
+    "1"
+   ],
+   "goal": "l2-preserved",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 23.0
+  },
+  {
+   "at": 305,
+   "old": "-",
+   "new": "+",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    "0",
+    "IndexError"
+   ],
+   "goal": "l2-preserved",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 22.0
+  },
+  {
+   "at": 307,
+   "old": "1",
+   "new": "2",
+   "accepted": false,
+   "wrong": [
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    "0",
+    "2"
+   ],
+   "goal": "l2-preserved",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 22.7
+  },
+  {
+   "at": 384,
+   "old": "1",
+   "new": "2",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [
+     2
+    ],
+    "1",
+    "2"
+   ],
+   "goal": "l2-preserved-2",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 22.9
+  },
+  {
+   "at": 386,
+   "old": "+",
+   "new": "-",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [
+     2,
+     2
+    ],
+    "2",
+    "0"
+   ],
+   "goal": "l2-preserved-2",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 23.2
+  },
+  {
+   "at": 388,
+   "old": "min",
+   "new": "max",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [
+     2
+    ],
+    "1",
+    "2"
+   ],
+   "goal": "l2-preserved-2",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 17.5
+  },
+  {
+   "at": 412,
+   "old": "-",
+   "new": "+",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [
+     2
+    ],
+    "1",
+    "IndexError"
+   ],
+   "goal": "l2-preserved-2",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 18.2
+  },
+  {
+   "at": 414,
+   "old": "1",
+   "new": "2",
+   "accepted": false,
+   "wrong": [
+    [
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    "1",
+    "2"
+   ],
+   "goal": "l2-preserved-2",
+   "first": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold",
+   "secs": 16.5
+  }
+ ]
+}

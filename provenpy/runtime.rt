@@ -1,0 +1,135 @@
+#![targets("x86_64-linux")]
+#![never_panics]
+
+// Each helper does one Python operation on 64-bit numbers, or says `None`: hand the call back to Python.
+
+#[inline(always)]
+#[total]
+fn add(a: i64, b: i64) -> Option<i64>
+    ensures { specs.Gives result (λ v. v ≡ a +ℤ b) }
+{
+    a.checked_add(b)
+}
+
+#[inline(always)]
+#[total]
+fn sub(a: i64, b: i64) -> Option<i64>
+    ensures { specs.Gives result (λ v. v ≡ a -ℤ b) }
+{
+    a.checked_sub(b)
+}
+
+#[inline(always)]
+#[total]
+fn mul(a: i64, b: i64) -> Option<i64>
+    ensures { specs.Gives result (λ v. v ≡ a *ℤ b) }
+{
+    a.checked_mul(b)
+}
+
+#[inline(always)]
+#[total]
+fn py_mod(a: i64, b: i64) -> Option<i64>
+    ensures { specs.Gives result (λ v. (specs.nonzero b ≡ true) × (v ≡ specs.py_mod a b)) }
+{
+    if b <= 0 { None } else { Some(a.rem_euclid(b)) }
+}
+
+#[inline(always)]
+#[total]
+fn py_div(a: i64, b: i64) -> Option<i64>
+    ensures { specs.Gives result (λ v. (specs.nonzero b ≡ true) × (v ≡ specs.py_div a b)) }
+{
+    if b <= 0 { None } else { Some(a.div_euclid(b)) }
+}
+
+#[inline(always)]
+#[total]
+fn py_abs(a: i64) -> Option<i64>
+    ensures { specs.Gives result (λ v. v ≡ specs.py_abs a) }
+{
+    if a < 0 { 0i64.checked_sub(a) } else { Some(a) }
+}
+
+#[inline(always)]
+#[total]
+fn lt(a: i64, b: i64) -> bool
+    ensures { result ≡ specs.lt a b }
+{
+    a < b
+}
+
+#[inline(always)]
+#[total]
+fn le(a: i64, b: i64) -> bool
+    ensures { result ≡ specs.le a b }
+{
+    a <= b
+}
+
+#[inline(always)]
+#[total]
+fn eq(a: i64, b: i64) -> bool
+    ensures { result ≡ specs.eq a b }
+{
+    a == b
+}
+
+#[inline(always)]
+#[total]
+fn ne(a: i64, b: i64) -> bool
+    ensures { result ≡ specs.ne a b }
+{
+    a != b
+}
+
+#[inline(always)]
+#[total]
+fn py_max(a: i64, b: i64) -> i64
+    ensures { result ≡ specs.py_max a b }
+{
+    if a < b { b } else { a }
+}
+
+#[inline(always)]
+#[total]
+fn py_min(a: i64, b: i64) -> i64
+    ensures { result ≡ specs.py_min a b }
+{
+    if b < a { b } else { a }
+}
+
+#[inline(always)]
+#[total]
+fn len(xs: &[i64]) -> i64
+    ensures { result ≡ specs.size xs.now }
+{
+    xs.len() as i64
+}
+
+#[inline(always)]
+#[total]
+fn at(xs: &[i64], i: i64) -> Option<i64>
+    ensures { specs.Gives result (λ v. (specs.has xs.now i ≡ true) × (v ≡ specs.item xs.now i)) }
+{
+    if i < 0 { return None; }
+    let k = i as usize;
+    if k < xs.len() { Some(xs[k]) } else { None }
+}
+
+#[inline(always)]
+#[total]
+fn put(xs: &mut Vec<i64>, i: i64, v: i64) -> bool
+    ensures { result ≡ true → (specs.has xs.old i ≡ true) × (xs.new ≡ specs.put xs.old i v) }
+{
+    if i < 0 { return false; }
+    let k = i as usize;
+    if k < xs.len() { xs[k] = v; true } else { false }
+}
+
+#[total]
+fn repeated(x: i64, n: i64) -> Option<Vec<i64>>
+    ensures { specs.Gives result (λ v. v ≡ specs.repeated x n) }
+{
+    if n < 0 || n > 33554432 { None } else { Some(vec![x; n as usize]) }
+}

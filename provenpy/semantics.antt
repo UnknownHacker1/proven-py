@@ -1,0 +1,64 @@
+-- What Python's operations mean, on integers of any size. This and the flow equations are what you read to trust the claim.
+from Prim.Native.Nat use ◌-◌, ◌+◌
+from RattleGenerated.Prelude use
+    ⊤, Bool, List, None, Option, Some, cond, false, length, ltb, not, pos, true, ℕ, ℤ, ◌&&◌, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌≡◌
+from RattleIntegers.Integer use floor_div, ltb_ℤ, magnitude, modulo, neg_ℤ, negsuc
+from native.List use get_or, replicate, set
+
+unfoldable pub lt : ℤ → ℤ → Bool
+lt a b = ltb_ℤ a b
+
+unfoldable pub le : ℤ → ℤ → Bool
+le a b = not (ltb_ℤ b a)
+
+unfoldable pub eq : ℤ → ℤ → Bool
+eq a b = le a b && le b a
+
+unfoldable pub ne : ℤ → ℤ → Bool
+ne a b = not (eq a b)
+
+unfoldable pub nonzero : ℤ → Bool
+nonzero b = ne b (pos 0)
+
+-- Python rounds a quotient down, and a remainder has the sign of the divisor.
+unfoldable pub py_mod : ℤ → ℤ → ℤ
+py_mod a b = cond (lt b (pos 0)) (neg_ℤ (pos (modulo (neg_ℤ a) (magnitude b)))) (pos (modulo a (magnitude b)))
+
+unfoldable pub py_div : ℤ → ℤ → ℤ
+py_div a b = cond (lt b (pos 0)) (floor_div (neg_ℤ a) (magnitude b)) (floor_div a (magnitude b))
+
+unfoldable pub py_abs : ℤ → ℤ
+py_abs a = cond (lt a (pos 0)) (pos 0 -ℤ a) a
+
+unfoldable pub py_max : ℤ → ℤ → ℤ
+py_max a b = cond (lt a b) b a
+
+unfoldable pub py_min : ℤ → ℤ → ℤ
+py_min a b = cond (lt b a) b a
+
+-- Lists. A negative index counts from the end.
+unfoldable pub size : List ℤ → ℤ
+size xs = pos (length xs)
+
+unfoldable pub has : List ℤ → ℤ → Bool
+has xs (pos n) = ltb n (length xs)
+has xs (negsuc n) = ltb n (length xs)
+
+unfoldable pub place : List ℤ → ℤ → ℕ
+place xs (pos n) = n
+place xs (negsuc n) = length xs - (n + 1)
+
+unfoldable pub item : List ℤ → ℤ → ℤ
+item xs i = get_or xs (place xs i) (pos 0)
+
+unfoldable pub put : List ℤ → ℤ → ℤ → List ℤ
+put xs i v = set xs (place xs i) v
+
+unfoldable pub repeated : ℤ → ℤ → List ℤ
+repeated x (pos n) = replicate n x
+repeated x (negsuc n) = replicate 0 x
+
+-- A helper's answer, if it gives one, is right.
+abbrev pub Gives : {A : Type 0} → Option A → (A → Type 0) → Type 0
+Gives result Right = elim result [ Some v ↦ Right v | None ↦ ⊤ ]
+

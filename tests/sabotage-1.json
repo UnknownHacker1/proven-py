@@ -1,0 +1,142 @@
+[
+ {
+  "function": "sum_squares",
+  "was": "let Some(t8) = add(v_i_0, 1i64) else { return None; };",
+  "now": "let Some(t8) = add(v_i_0, 2i64) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "sum_squares",
+  "was": "return Some(v_s);",
+  "now": "return Some(0i64);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "sum_squares",
+  "was": "let t4 = lt(v_i_0, t3);",
+  "now": "let t4 = lt(t3, v_i_0);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "poly_hash",
+  "was": "let Some(t9) = add(v_i_0, 1i64) else { return None; };",
+  "now": "let Some(t9) = add(v_i_0, 2i64) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "poly_hash",
+  "was": "let t4 = lt(v_i_0, t3);",
+  "now": "let t4 = lt(t3, v_i_0);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "poly_hash",
+  "was": "return Some(v_h);",
+  "now": "return Some(0i64);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "is_sorted",
+  "was": "let t8 = lt(t7, t6);",
+  "now": "let t8 = lt(t6, t7);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "is_sorted",
+  "was": "let Some(t9) = add(v_i_0, 1i64) else { return None; };",
+  "now": "let Some(t9) = sub(v_i_0, 1i64) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "is_sorted",
+  "was": "return Some(true);",
+  "now": "return Some(false);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "gcd",
+  "was": "let Some(t4) = py_mod(v_a, v_b) else { return None; };",
+  "now": "let Some(t4) = py_mod(v_b, v_a) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "gcd",
+  "was": "return Some(v_a);",
+  "now": "return Some(0i64);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "is_prime",
+  "was": "let t1 = lt(p_n, 2i64);",
+  "now": "let t1 = lt(2i64, p_n);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "is_prime",
+  "was": "let Some(t6) = py_mod(v_n, v_d) else { return None; };",
+  "now": "let Some(t6) = py_mod(v_d, v_n) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "is_prime",
+  "was": "return Some(true);",
+  "now": "return Some(false);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "count_inversions",
+  "was": "let Some(t6) = add(v_i_0, 1i64) else { return None; };",
+  "now": "let Some(t6) = add(v_i_0, 2i64) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "count_inversions",
+  "was": "let t_q3: i64 = 0i64;",
+  "now": "let t_q3: i64 = 1i64;",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "count_inversions",
+  "was": "let t14 = lt(t13, t12);",
+  "now": "let t14 = lt(t12, t13);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "edit_distance",
+  "was": "let Some(t9) = add(v_i_0, 1i64) else { return None; };",
+  "now": "let Some(t9) = sub(v_i_0, 1i64) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "edit_distance",
+  "was": "let Some(t5) = add(t4, 1i64) else { return None; };",
+  "now": "let Some(t5) = sub(t4, 1i64) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "edit_distance",
+  "was": "let Some(t9) = add(v_i_0, 1i64) else { return None; };",
+  "now": "let Some(t9) = add(v_i_0, 2i64) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ }
+]

@@ -1,0 +1,149 @@
+[
+ {
+  "function": "total",
+  "was": "let Some(t7) = add(v_i_0, 1i64) else { return None; };",
+  "now": "let Some(t7) = add(v_i_0, 2i64) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "total",
+  "was": "let t_q1: i64 = 0i64;",
+  "now": "let t_q1: i64 = 1i64;",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "total",
+  "was": "let t4 = lt(v_i_0, t3);",
+  "now": "let t4 = lt(t3, v_i_0);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "count_above",
+  "was": "let t_q3: i64 = 0i64;",
+  "now": "let t_q3: i64 = 1i64;",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "count_above",
+  "was": "let Some(t12) = add(v_i_0, 1i64) else { return None; };",
+  "now": "let Some(t12) = add(v_i_0, 2i64) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "count_above",
+  "was": "let Some(t8) = add(v_n, 1i64) else { return None; };",
+  "now": "let Some(t8) = add(v_n, 2i64) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "max_subarray",
+  "was": "let t_q1: i64 = 0i64;",
+  "now": "let t_q1: i64 = 1i64;",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "max_subarray",
+  "was": "return Some(v_best);",
+  "now": "return Some(0i64);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "max_subarray",
+  "was": "let t_q2: i64 = 0i64;",
+  "now": "let t_q2: i64 = 1i64;",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "binary_search",
+  "was": "let t_q3: i64 = 0i64;",
+  "now": "let t_q3: i64 = 1i64;",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "binary_search",
+  "was": "let Some(t7) = py_div(t6, 2i64) else { return None; };",
+  "now": "let Some(t7) = py_div(2i64, t6) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "binary_search",
+  "was": "let t9 = lt(t8, v_target);",
+  "now": "let t9 = lt(v_target, t8);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "pow_mod",
+  "was": "let Some(t10) = py_mod(t9, v_m) else { return None; };",
+  "now": "let Some(t10) = py_div(t9, v_m) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "pow_mod",
+  "was": "return Some(v_result);",
+  "now": "return Some(0i64);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "pow_mod",
+  "was": "let Some(t19) = py_div(v_exp, 2i64) else { return None; };",
+  "now": "let Some(t19) = py_div(2i64, v_exp) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "digit_sum",
+  "was": "let Some(t6) = py_div(v_n, 10i64) else { return None; };",
+  "now": "let Some(t6) = py_mod(v_n, 10i64) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "digit_sum",
+  "was": "let t3 = lt(0i64, v_n);",
+  "now": "let t3 = lt(v_n, 0i64);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "digit_sum",
+  "was": "let Some(t4) = py_mod(v_n, 10i64) else { return None; };",
+  "now": "let Some(t4) = py_div(v_n, 10i64) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "sieve_count",
+  "was": "let Some(t22) = add(v_i_0, 1i64) else { return None; };",
+  "now": "let Some(t22) = add(v_i_0, 2i64) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "sieve_count",
+  "was": "let t8 = lt(v_i_0, v_end_0);",
+  "now": "let t8 = lt(v_end_0, v_i_0);",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ },
+ {
+  "function": "sieve_count",
+  "was": "let Some(t11) = add(v_count, 1i64) else { return None; };",
+  "now": "let Some(t11) = add(v_count, 2i64) else { return None; };",
+  "refused": true,
+  "by": "error: list a hypothesis at its arguments, write the step by hand, or call `grind` \u2014 `grind_qf` finds no proof, but the goal may hold"
+ }
+]

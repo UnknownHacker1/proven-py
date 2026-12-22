@@ -1,0 +1,182 @@
+[
+ {
+  "name": "total",
+  "compared": 89733,
+  "native": 57642,
+  "wrong": 0,
+  "python_ms": 3.9526549999209237,
+  "ours_ms": 0.6534159999773692,
+  "array_ms": 0.06784000015613856
+ },
+ {
+  "name": "sum_squares",
+  "compared": 81381,
+  "native": 45690,
+  "wrong": 0,
+  "python_ms": 6.55552200009879,
+  "ours_ms": 0.6500730000880139,
+  "array_ms": 0.10532100009186252
+ },
+ {
+  "name": "maximum",
+  "compared": 77943,
+  "native": 41833,
+  "wrong": 0,
+  "python_ms": 1.8145299998195696,
+  "ours_ms": 0.630314000090948,
+  "array_ms": 0.06718099984936998
+ },
+ {
+  "name": "count_above",
+  "compared": 72468,
+  "native": 37179,
+  "wrong": 0,
+  "python_ms": 4.7149730000910495,
+  "ours_ms": 0.6722430000536406,
+  "array_ms": 0.09954700021808094
+ },
+ {
+  "name": "poly_hash",
+  "compared": 87631,
+  "native": 56880,
+  "wrong": 0,
+  "python_ms": 10.499745000061012,
+  "ours_ms": 1.5453270000307384,
+  "array_ms": 0.8967090000169264
+ },
+ {
+  "name": "dot",
+  "compared": 49950,
+  "native": 12353,
+  "wrong": 0,
+  "python_ms": 25.411314999928436,
+  "ours_ms": 4.153012999950079,
+  "array_ms": 0.07251700003507722
+ },
+ {
+  "name": "max_subarray",
+  "compared": 72396,
+  "native": 47852,
+  "wrong": 0,
+  "python_ms": 35.54191900002479,
+  "ours_ms": 0.7347289999870554,
+  "array_ms": 0.15730300015093235
+ },
+ {
+  "name": "is_sorted",
+  "compared": 93129,
+  "native": 65621,
+  "wrong": 0,
+  "python_ms": 27.632609999955093,
+  "ours_ms": 2.311967999958142,
+  "array_ms": 0.08938899986787874
+ },
+ {
+  "name": "index_of",
+  "compared": 70229,
+  "native": 36229,
+  "wrong": 0,
+  "python_ms": 3.9768060000824335,
+  "ours_ms": 0.6180569998832652,
+  "array_ms": 0.06706700014547096
+ },
+ {
+  "name": "binary_search",
+  "compared": 70764,
+  "native": 36270,
+  "wrong": 0,
+  "python_ms": 0.0009189998309011571,
+  "ours_ms": 0.001030000021273736,
+  "array_ms": 0.0002489998678356642
+ },
+ {
+  "name": "gcd",
+  "compared": 100476,
+  "native": 33124,
+  "wrong": 0,
+  "python_ms": 0.0018729999737843173,
+  "ours_ms": 0.0003529999048623722,
+  "array_ms": 0.00036999995245423634
+ },
+ {
+  "name": "fib_mod",
+  "compared": 180747,
+  "native": 170240,
+  "wrong": 0,
+  "python_ms": 9.188923000010618,
+  "ours_ms": 0.9694590000890457,
+  "array_ms": 0.9650539998347085
+ },
+ {
+  "name": "pow_mod",
+  "compared": 124469,
+  "native": 124469,
+  "wrong": 0,
+  "python_ms": 0.006139000106486492,
+  "ours_ms": 0.0005499998678715201,
+  "array_ms": 0.0005669999154633842
+ },
+ {
+  "name": "is_prime",
+  "compared": 229192,
+  "native": 229192,
+  "wrong": 0,
+  "python_ms": 5.425513000091087,
+  "ours_ms": 0.22227699992072303,
+  "array_ms": 0.2222969999365887
+ },
+ {
+  "name": "collatz_steps",
+  "compared": 120808,
+  "native": 120808,
+  "wrong": 0,
+  "python_ms": 0.025027999981830362,
+  "ours_ms": 0.0019729998257389525,
+  "array_ms": 0.001987999894481618
+ },
+ {
+  "name": "digit_sum",
+  "compared": 165138,
+  "native": 120212,
+  "wrong": 0,
+  "python_ms": 0.0008130000423989259,
+  "ours_ms": 0.00021500000002561137,
+  "array_ms": 0.0002290000793436775
+ },
+ {
+  "name": "count_inversions",
+  "compared": 73528,
+  "native": 51846,
+  "wrong": 0,
+  "python_ms": 13.053412000090248,
+  "ours_ms": 0.6657610001639114,
+  "array_ms": 0.6644889999734005
+ },
+ {
+  "name": "coin_ways",
+  "compared": 102697,
+  "native": 81620,
+  "wrong": 0,
+  "python_ms": 7.429058000070654,
+  "ours_ms": 0.2788320000490785,
+  "array_ms": 0.27864399999089073
+ },
+ {
+  "name": "sieve_count",
+  "compared": 101887,
+  "native": 100874,
+  "wrong": 0,
+  "python_ms": 12.526557000001048,
+  "ours_ms": 0.5484529999648657,
+  "array_ms": 0.5499950000285025
+ },
+ {
+  "name": "edit_distance",
+  "compared": 31171,
+  "native": 15342,
+  "wrong": 0,
+  "python_ms": 14.442021999911958,
+  "ours_ms": 0.15743299991299864,
+  "array_ms": 0.15586399990752398
+ }
+]
