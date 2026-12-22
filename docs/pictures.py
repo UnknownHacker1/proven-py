@@ -1,4 +1,4 @@
-"""Draw the pictures from the recorded results.  usage (Windows, with Edge): pictures.py TEMP_FOLDER"""
+"""Draw the pictures from the recorded results.  usage (Windows, with Edge): pictures.py TEMP_FOLDER [NAME ...]"""
 import html, json, pathlib, subprocess, sys, time
 d = pathlib.Path(__file__).parent.resolve(); r = json.loads((d.parent / "bench/results.json").read_text()); b = json.loads((d / "breaks.json").read_text())
 sp = {x["name"]: x["python_ms"] / x["ours_ms"] for x in r}; X = int(sp["edit_distance"]); e = html.escape; src = b["src"]
@@ -18,7 +18,12 @@ P = {"1-faster": f"<h1>One word made this Python {X} times faster</h1><pre><mark
 "3-twenty": f"<h1>20 functions, picked before I built it</h1><p>All 20 were proved. In about {total / 1e6:.0f} million random calls compared with real Python, 0 answers were different.</p><div style='margin-top:30px'>{bars}</div>",
 "4-honest": "<style>body{font-size:42px}h1{font-size:104px}h3{font-size:58px;margin-top:54px}</style><h1>What it can't do yet</h1><h3>Only whole numbers and lists of them</h3><p>No text, decimals or dictionaries yet.</p><h3>The proof has edges</h3><p>The part that reads your Python, and the last step to machine code, are tested but not proved.</p><h3>If it can't prove it, you lose nothing</h3><p>Your function stays normal Python and tells you why.</p><h3>It's early</h3><p>It runs on Linux, on Rattle, a research language Anthropic released in December 2026. I built it with Claude Code.</p>"}
 edge = next(p for p in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe") if pathlib.Path(p).exists())
-P["card"] = f"<style>body{{height:630px;width:1200px;padding:70px 70px 0}}h1{{font-size:104px}}</style><h1>One word made this Python {X} times faster</h1><p style='font-size:42px'>And it had to prove the answers stay the same.</p><div class=g style='margin-top:34px'>{'<i></i>' * X}</div>"
+line = src[src.rindex("\n", 0, s["at"]) + 1:src.index("\n", s["at"])].strip(); k = line.index("min("); w = s["wrong"]
+P["card"] = f"""<style>body{{width:1200px;height:630px;background:#fff;color:#222;padding:62px 70px 0;font:37px/1.4 Georgia,serif}}h1{{font:bold 66px/1.12 Georgia,serif;letter-spacing:0;margin:0 0 34px}}
+pre{{font:36px/1.5 Consolas,monospace;background:#f6f6f6;border:1px solid #ddd;border-radius:0;padding:20px 28px;margin:0 0 30px}}pre b{{background:#fbd9d7;border-bottom:4px solid #b3261e;padding:0 5px}}</style>
+<h1>Fast Python that has to prove it's right</h1><p>I changed min to max in the fast version:</p><pre>{e(line[:k])}<b>max</b>{e(line[k + 3:])}</pre>
+<p><b>Refused.</b> Python says {w[2]}, this version says {w[3]}.</p>"""
+if len(sys.argv) > 2: P = {n: P[n] for n in sys.argv[2:]}
 tmp = pathlib.Path(sys.argv[1])
 for n, body in P.items():
     f = tmp / f"{n}.html"; f.write_text(f"<!DOCTYPE html><meta charset=utf-8><style>{css}</style><body>{body}", encoding="utf8")

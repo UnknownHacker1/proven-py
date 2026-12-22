@@ -1,6 +1,6 @@
 # @proven
 
-[![One word made this Python 91 times faster](docs/pictures/card.png)](https://unknownhacker1.github.io/proven-py/)
+[![Fast Python that has to prove it's right. I changed min to max in the fast version, and it was refused.](docs/pictures/card.png)](https://unknownhacker1.github.io/proven-py/)
 
 [Try to break it in your browser](https://unknownhacker1.github.io/proven-py/)
 
