@@ -5,7 +5,7 @@
 <meta property="og:type" content="website"><meta property="og:url" content="https://unknownhacker1.github.io/proven-py/"><meta property="og:image" content="https://unknownhacker1.github.io/proven-py/pictures/card.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <style>
 body{margin:0 auto;max-width:680px;padding:48px 20px 80px;background:#fff;color:#222;font:17px/1.6 Georgia,"Times New Roman",serif}
-h1{font-size:30px;margin:0 0 4px}h2{font-size:21px;margin:44px 0 8px}p{margin:0 0 15px}a{color:#0645ad}
+h1{font-size:30px;margin:0 0 4px}h2{font-size:21px;margin:44px 0 8px}h3{font-size:17px;margin:26px 0 6px}p{margin:0 0 15px}a{color:#0645ad}
 .tag{font-size:20px;margin-bottom:6px}.by{color:#666;margin-bottom:28px}
 pre,code{font-family:Consolas,Menlo,"Ubuntu Mono",monospace;font-size:14.5px}pre{line-height:1.55;background:#f6f6f6;border:1px solid #ddd;padding:12px 14px;overflow-x:auto;margin:0 0 15px;font-variant-ligatures:none}
 #ed button{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted #888;padding:0 2px;cursor:pointer}#ed button:hover{background:#e4e4e4}#ed .cut{background:#fbd9d7;border-bottom:2px solid #b3261e}
@@ -36,10 +36,39 @@ table{border-collapse:collapse;font-size:15px;margin:12px 0 15px}td,th{text-alig
 <p>Normal Python doesn't have this problem, because it gives a number more space whenever it needs it. That's also part of why it's slower. <code>@proven</code> uses the same 64 bits as Numba, but it checks every step to see if the result still fits. If it doesn't, it stops and lets normal Python do that call.</p>
 
 <h2>How it works</h2>
-<ol><li>It reads your Python and writes down exactly what it does.</li>
-<li>It writes a fast version, and proves that any answer it gives matches step 1. If the proof fails, your function stays normal Python.</li>
-<li>It turns the fast version into machine code and hooks it up to Python.</li></ol>
-<p>The fast version is allowed to say "I can't answer this one", but it's not allowed to guess. That's what happened with 21. For 20 and below, the fast version answers by itself.</p>
+<p>There are three steps. I'll use the same function to show each one.</p>
+
+<h3>1. Write down what the Python means</h3>
+<p>The tool reads your function and turns it into equations, one for the start and one for each loop. For <code>factorial</code> they say this:</p>
+<pre>start(n) = loop(n, r=1, i=1, end=n+1)
+
+loop(n, r, i, end) =
+    loop(n, r*i, i+1, end)   if i &lt; end
+    r                        otherwise</pre>
+<p>The numbers in these equations can be any size, like in Python. There's no 64-bit limit here. This is the definition of the right answer.</p>
+
+<h3>2. Write the fast version and prove it</h3>
+<p>The fast version is written in Rattle, a language where code can carry proofs. This is the real loop it made, with the names cleaned up:</p>
+<pre>loop {
+    if lt(i, end) {
+        let Some(t7) = mul(r, i) else { return None; };
+        let Some(t8) = add(i, 1) else { return None; };
+        r = t7;
+        i = t8;
+    } else {
+        return Some(r);
+    }
+}</pre>
+<p><code>mul</code> and <code>add</code> check if the result fits in 64 bits. If it doesn't, the function returns <code>None</code>, which means "ask Python".</p>
+<p>Then Rattle has to prove this claim: <b>if the fast version returns an answer, it's the same answer the equations give, for every input.</b> For a loop, that comes down to three things:</p>
+<ul><li>When the loop starts, it's in the same place as the equations.</li>
+<li>If it's in the right place before a turn of the loop, it's in the right place after it.</li>
+<li>When it returns, it returns what the equations say.</li></ul>
+<p>If all three hold, it can't drift away from the Python, no matter how many times the loop runs. The tool writes these proofs itself, so you never have to. If one doesn't go through, the fast version is thrown away and your function stays normal Python.</p>
+
+<h3>3. Compile it and connect it to Python</h3>
+<p>The proved code is compiled to machine code, and a small piece of C connects it to Python. When you call the function, the C code checks that you passed whole numbers, runs the fast version, and hands back the answer. On <code>None</code> it runs your original function from the start. That's safe because these functions can't change anything outside themselves.</p>
+<p>Proving and compiling <code>factorial</code> took about 6 seconds. It only happens once, because the result is saved.</p>
 
 <h2>Try to break it</h2>
 <p>This is a harder function. It counts how many edits turn one list into another. Click anything with a dotted line under it. That puts a mistake in the fast version, and you'll see what the prover said about it. I ran every one of these for real and saved the answers, so nothing is being proved in your browser.</p>
@@ -47,14 +76,25 @@ table{border-collapse:collapse;font-size:15px;margin:12px 0 15px}td,th{text-alig
 
 <h2>Is it fast?</h2>
 <p>On that same function, it does in one second what takes normal Python about a minute and a half (__PY__ ms down to __OURS__ ms per run on my PC, __X__ times faster). That's my best result. Most of the others got 5 to 25 times faster.</p>
+<p>Lists are the slow part, because a Python list has to be copied into plain 64-bit numbers first. If you pass an <code>array('q')</code> instead, it's read where it is, with no copying.</p>
 
 <h2>Is it right?</h2>
 <p>I picked 20 functions before writing the tool, so I couldn't cheat by choosing easy ones afterwards. All 20 got proved. Then I ran __CMP__ random calls against normal Python and got the same answer every time.</p>
-<p>The proof covers step 2. Steps 1 and 3 are tested instead, by those same calls. If you ever get a wrong answer out of it, <a href="https://github.com/UnknownHacker1/proven-py/issues">I want to see it</a>.</p>
+<p>I also attacked it in two other ways:</p>
+<ul><li><b>Breaking the fast code on purpose.</b> I made 59 changes to the fast versions of different functions, on top of the 23 above. All 59 were refused.</li>
+<li><b>Random programs.</b> I generated 92 random Python functions. 86 got proved, 6 stayed normal Python because the proof didn't go through, and none gave a wrong answer.</li></ul>
+<p>The proof covers step 2. Step 1, the C code and the final step to machine code are tested instead. If you ever get a wrong answer out of it, <a href="https://github.com/UnknownHacker1/proven-py/issues">I want to see it</a>.</p>
 <details><summary>All 20 results</summary><div class="wide"><table><thead><tr><th>Function</th><th>Calls checked</th><th>Python (ms)</th><th>@proven (ms)</th><th>Faster</th></tr></thead><tbody>__ROWS__</tbody></table></div><p>Binary search on a long list stays in normal Python, because copying the list takes longer than the search does.</p></details>
 
+<h2>What you can use in it</h2>
+<ul><li>Whole numbers and lists of whole numbers going in, a whole number or true/false coming out</li>
+<li><code>for</code>, <code>while</code>, <code>if</code>, <code>break</code>, <code>continue</code> and early returns</li>
+<li><code>+ - * // %</code>, comparisons, <code>min</code>, <code>max</code>, <code>abs</code>, <code>len</code>, <code>range</code></li>
+<li>New lists made with <code>[x] * n</code></li></ul>
+<p>Anything else stays normal Python, and it tells you why. It runs on 64-bit Linux, including WSL on Windows.</p>
+
 <h2>Where this is going</h2>
-<p>I want this to be a translator for all of Python, where the fast version always has to prove it matches. This first version does whole numbers and lists of them, on Linux. Decimals and text are next. After that I want to prove step 1 as well, so there's less left to trust.</p>
+<p>I want this to be a translator for all of Python, where the fast version always has to prove it matches. Decimals and text are next. After that I want to prove step 1 as well, so there's less left to trust.</p>
 <p>AI is writing more code than anyone can check by hand. I think code will have to start proving it's right, and this is my piece of that.</p>
 <p>The proofs are checked by <a href="https://github.com/anthropics/rattle">Rattle</a>, a research language Anthropic released this month, and I built this with Claude Code. The Numba result is from version 0.68.1 with default settings, and <a href="https://github.com/UnknownHacker1/proven-py/blob/main/bench/versus_numba.py">you can run it yourself</a>.</p>
 <script>

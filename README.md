@@ -4,7 +4,7 @@
 
 [![Multiply every number from 1 to 21. Normal Python and @proven give 51090942171709440000. Numba gives -4249290049419214848.](docs/pictures/card.png)](https://unknownhacker1.github.io/proven-py/)
 
-[Try to break it in your browser](https://unknownhacker1.github.io/proven-py/)
+[How it works, in detail, with a version you can try to break](https://unknownhacker1.github.io/proven-py/)
 
 Tools that make Python fast give you a second version of your code, and you have to trust that it still does the same thing. With `@proven`, the fast version can't run until there's a proof that it matches.
 
