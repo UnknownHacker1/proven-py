@@ -1,6 +1,6 @@
 # @proven
 
-**A Python to machine code translator that has to prove its work.**
+**A Python compiler that has to prove its work.**
 
 [![Multiply every number from 1 to 21. Normal Python and @proven give 51090942171709440000. Numba gives -4249290049419214848.](docs/pictures/card.png)](https://unknownhacker1.github.io/proven-py/)
 
@@ -14,7 +14,7 @@ Put `@proven` on a function. It is translated to [Rattle](https://github.com/ant
 
 [Numba](https://numba.pydata.org) handles far more of Python than this does. Its integers wrap around when they get too big, which is a known tradeoff. The comparison above is [`bench/versus_numba.py`](bench/versus_numba.py) (Numba 0.68.1, default settings).
 
-The goal is a translator for all of Python where the fast version always has to prove it matches. Today it does whole numbers and lists of them.
+The goal is a compiler for all of Python where the fast version always has to prove it matches. Today it does whole numbers and lists of them.
 
 ```python
 from provenpy import proven

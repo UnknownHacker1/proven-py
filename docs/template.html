@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@proven: a Python to machine code translator that has to prove its work</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@proven: a Python compiler that has to prove its work</title>
 <meta name="description" content="It turns your Python into machine code, and the fast version can't run until a proof says it matches.">
-<meta property="og:title" content="@proven: a Python to machine code translator that has to prove its work"><meta property="og:description" content="It turns your Python into machine code, and the fast version can't run until a proof says it matches. Try to break it.">
+<meta property="og:title" content="@proven: a Python compiler that has to prove its work"><meta property="og:description" content="It turns your Python into machine code, and the fast version can't run until a proof says it matches. Try to break it.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://unknownhacker1.github.io/proven-py/"><meta property="og:image" content="https://unknownhacker1.github.io/proven-py/pictures/card.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <style>
 body{margin:0 auto;max-width:680px;padding:48px 20px 80px;background:#fff;color:#222;font:17px/1.6 Georgia,"Times New Roman",serif}
@@ -15,7 +15,7 @@ table{border-collapse:collapse;font-size:15px;margin:12px 0 15px}td,th{text-alig
 @media(max-width:600px){body{padding-top:28px}pre,code{font-size:12.5px}#say{min-height:0}}
 </style></head><body>
 <h1>@proven</h1>
-<p class="tag">A Python to machine code translator that has to prove its work.</p>
+<p class="tag">A Python compiler that has to prove its work.</p>
 <p class="by">by <a href="https://github.com/UnknownHacker1">Abdelrahman Teima</a>, December 2026. <a href="https://github.com/UnknownHacker1/proven-py">Code on GitHub</a></p>
 <p>This multiplies every number from 1 to n:</p>
 <pre>def factorial(n: int) -> int:
@@ -25,8 +25,8 @@ table{border-collapse:collapse;font-size:15px;margin:12px 0 15px}td,th{text-alig
     return r</pre>
 <p>I ran it for 21, three different ways:</p>
 <div class="wide"><table class="big"><tbody><tr><td>Normal Python</td><td>51090942171709440000</td></tr><tr class="bad"><td>Numba</td><td>-4249290049419214848</td></tr><tr><td>@proven</td><td>51090942171709440000</td></tr></tbody></table></div>
-<p>Python is slow, so people use tools like Numba to translate it into machine code, which the computer runs directly. Numba is good at this, and it handles far more of Python than mine does. But here the number got too big for it, and it gave a negative answer with no error. That's a known tradeoff, and you have to remember it.</p>
-<p>I wanted a translator you don't have to trust. <code>@proven</code> turns your Python into machine code too, but the fast version can't run until there's a proof that it matches your Python.</p>
+<p>Python is slow, so people use compilers like Numba, which turn it into machine code that the computer runs directly. Numba is good at this, and it handles far more of Python than mine does. But here the number got too big for it, and it gave a negative answer with no error. That's a known tradeoff, and you have to remember it.</p>
+<p>I wanted a compiler you don't have to trust. <code>@proven</code> turns your Python into machine code too, but the fast version can't run until there's a proof that it matches your Python.</p>
 <p><b>It's built for people who want the speed but can't live with a wrong answer.</b> If it has to choose between fast and right, it always picks right.</p>
 
 <h2>Why did it come out negative?</h2>
@@ -94,7 +94,7 @@ loop(n, r, i, end) =
 <p>Anything else stays normal Python, and it tells you why. It runs on 64-bit Linux, including WSL on Windows.</p>
 
 <h2>Where this is going</h2>
-<p>I want this to be a translator for all of Python, where the fast version always has to prove it matches. Decimals and text are next. After that I want to prove step 1 as well, so there's less left to trust.</p>
+<p>I want this to be a compiler for all of Python, where the fast version always has to prove it matches. Decimals and text are next. After that I want to prove step 1 as well, so there's less left to trust.</p>
 <p>AI is writing more code than anyone can check by hand. I think code will have to start proving it's right, and this is my piece of that.</p>
 <p>The proofs are checked by <a href="https://github.com/anthropics/rattle">Rattle</a>, a research language Anthropic released this month, and I built this with Claude Code. The Numba result is from version 0.68.1 with default settings, and <a href="https://github.com/UnknownHacker1/proven-py/blob/main/bench/versus_numba.py">you can run it yourself</a>.</p>
 <script>

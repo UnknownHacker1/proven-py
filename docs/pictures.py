@@ -23,7 +23,7 @@ for i in range(1, 22): F *= i
 W = (F + 2**63) % 2**64 - 2**63  # what 64 bits leave; bench/versus_numba.py shows Numba giving it
 P["card"] = f"""<style>body{{width:1200px;height:630px;background:#fff;color:#222;padding:52px 70px 0;font:38px/1.4 Georgia,serif}}h1{{font:bold 56px/1.15 Georgia,serif;letter-spacing:0;margin:0 0 30px}}
 .t{{border-top:1px solid #ddd;padding:17px 0 15px;display:flex;justify-content:space-between}}.t b{{font:42px Consolas,monospace}}.x b{{background:#fbd9d7;border-bottom:4px solid #b3261e;padding:0 6px;margin-right:-6px}}</style>
-<h1>A Python to machine code translator that has to prove its work</h1><p style="margin:0 0 22px">Multiply every number from 1 to 21:</p>
+<h1>A Python compiler that has to prove its work</h1><p style="margin:0 0 22px">Multiply every number from 1 to 21:</p>
 <div class=t><span>Normal Python</span><b>{F}</b></div><div class="t x"><span>Numba</span><b>{W}</b></div><div class=t><span>@proven</span><b>{F}</b></div>"""
 if len(sys.argv) > 2: P = {n: P[n] for n in sys.argv[2:]}
 tmp = pathlib.Path(sys.argv[1])
