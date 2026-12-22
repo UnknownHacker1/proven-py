@@ -26,17 +26,15 @@ table{border-collapse:collapse;font-size:15px;margin:12px 0 15px}td,th{text-alig
 
 <h2>Does it actually work?</h2>
 <p>I picked 20 functions before writing the tool, so I couldn't cheat by choosing easy ones afterwards. All 20 got proved. Then I ran __CMP__ random calls against normal Python and got the same answer every time.</p>
-<p>It doesn't always help. Binary search on a long list got no faster, because copying the list takes longer than the search does.</p>
-<details><summary>All 20 results</summary><div class="wide"><table><thead><tr><th>Function</th><th>Calls checked</th><th>Python (ms)</th><th>@proven (ms)</th><th>Faster</th></tr></thead><tbody>__ROWS__</tbody></table></div></details>
+<details><summary>All 20 results</summary><div class="wide"><table><thead><tr><th>Function</th><th>Calls checked</th><th>Python (ms)</th><th>@proven (ms)</th><th>Faster</th></tr></thead><tbody>__ROWS__</tbody></table></div><p>Binary search on a long list stays in normal Python, because copying the list takes longer than the search does.</p></details>
 
-<h2>What isn't proved</h2>
-<p>There are three steps, and only the middle one is proved:</p>
-<ol><li>It reads your Python and writes down exactly what it does. I tested this part, but it isn't proved.</li>
-<li>It writes the fast version. This has to be proved to match step 1.</li>
-<li>It turns that into something your computer can run, and hooks it up to Python. Also tested, not proved.</li></ol>
-<p>So a bug in step 1 or 3 could still give you a wrong answer. I haven't found one. If you do, please <a href="https://github.com/UnknownHacker1/proven-py/issues">tell me</a>.</p>
-<p>It's also pretty limited. It only works on whole numbers and lists of whole numbers, and only on Linux. Really big numbers and errors get handed back to normal Python. The proofs are checked by <a href="https://github.com/anthropics/rattle">Rattle</a>, a research language Anthropic released this month, so I wouldn't use this for anything important yet.</p>
-<p>I built this with Claude Code, which wrote most of the code.</p>
+<h2>How it works</h2>
+<ol><li>It reads your Python and writes down exactly what it does.</li>
+<li>It writes the fast version and proves that it matches step 1, for every input it answers.</li>
+<li>It turns that into something your computer can run, and hooks it up to Python.</li></ol>
+<p>The proof covers step 2. Steps 1 and 3 are tested instead, by those __CMP__ calls. If you ever get a wrong answer out of it, <a href="https://github.com/UnknownHacker1/proven-py/issues">I want to see it</a>.</p>
+<p>If a number gets too big for the fast version, or your function hits an error, normal Python takes over and you get exactly what Python would have given you.</p>
+<p>This first version handles whole numbers and lists of them, on Linux. The proofs are checked by <a href="https://github.com/anthropics/rattle">Rattle</a>, a research language Anthropic released this month, and I built it with Claude Code.</p>
 <script>
 const D=__DATA__,$=i=>document.getElementById(i),esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 $('hero').innerHTML='<b>@proven</b>\n'+esc(D.src);
