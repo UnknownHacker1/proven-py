@@ -1,10 +1,20 @@
 # @proven
 
-[![Fast Python that has to prove it's right. I changed min to max in the fast version, and it was refused.](docs/pictures/card.png)](https://unknownhacker1.github.io/proven-py/)
+**A Python to machine code translator that has to prove its work.**
+
+[![Multiply every number from 1 to 21. Normal Python and @proven give 51090942171709440000. Numba gives -4249290049419214848.](docs/pictures/card.png)](https://unknownhacker1.github.io/proven-py/)
 
 [Try to break it in your browser](https://unknownhacker1.github.io/proven-py/)
 
-Put `@proven` on a Python function. It is translated to [Rattle](https://github.com/anthropics/rattle), proved to give the answer your Python gives, and compiled. When that can't be done, it stays plain Python and says why.
+Tools that make Python fast give you a second version of your code, and you have to trust that it still does the same thing. With `@proven`, the fast version can't run until there's a proof that it matches.
+
+It's built for people who want the speed but can't live with a wrong answer. If it has to choose between fast and right, it picks right.
+
+Put `@proven` on a function. It is translated to [Rattle](https://github.com/anthropics/rattle), proved to give the answer your Python gives, and compiled. When that can't be done, it stays plain Python and says why. When a number gets too big for the fast version, Python runs that call.
+
+[Numba](https://numba.pydata.org) handles far more of Python than this does. Its integers wrap around when they get too big, which is a known tradeoff. The comparison above is [`bench/versus_numba.py`](bench/versus_numba.py) (Numba 0.68.1, default settings).
+
+The goal is a translator for all of Python where the fast version always has to prove it matches. Today it does whole numbers and lists of them.
 
 ```python
 from provenpy import proven
