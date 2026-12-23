@@ -9,13 +9,28 @@ __all__ = ["proven", "Unsupported", "ProofFailed"]
 
 def _say(s): print(f"[proven] {s}", file=sys.stderr)
 
+def _names(code):
+    """the names of globals and attributes that the function uses, with those of the generators inside it"""
+    return set(code.co_names).union(*(_names(c) for c in code.co_consts if isinstance(c, types.CodeType)))
+
+def _guard(fn):
+    """-> a test that what `fn` calls is still Python's own, since a program may give `min` another meaning later. None if it calls nothing."""
+    used = [(b, _ORIGINAL[b]) for b in BUILTINS if b in _names(fn.__code__)]; G, own = fn.__globals__, fn.__builtins__
+    if "math" in _names(fn.__code__): used.append(("math", math))
+    if not used: return None
+    def same():
+        for b, v in used:
+            if G.get(b, None if b == "math" else own.get(b)) is not v: return False
+        return math.gcd is _GCD
+    return same
+
 def _source(fn):
     """The function's source text, once it is sure to be what `fn` runs."""
     if not isinstance(fn, types.FunctionType) or hasattr(fn, "__wrapped__"): raise Unsupported("not a plain function")
     if fn.__closure__ or fn.__kwdefaults__: raise Unsupported("closures and keyword-only parameters")
-    for b in BUILTINS:
-        if b in fn.__code__.co_names and fn.__globals__.get(b, getattr(builtins, b)) is not _ORIGINAL[b]: raise Unsupported(f"{b} is redefined")
-    if "math" in fn.__code__.co_names and fn.__globals__.get("math") is not math: raise Unsupported("math is something else here")
+    if fn.__code__.co_flags & (inspect.CO_GENERATOR | inspect.CO_COROUTINE | inspect.CO_ASYNC_GENERATOR): raise Unsupported("it is a generator or async")
+    same = _guard(fn)
+    if same and not same(): raise Unsupported("a function that it calls is redefined")
     src = textwrap.dedent(inspect.getsource(fn))
     def parts(c): return c.co_code, [parts(x) if isinstance(x, types.CodeType) else (type(x), x) for x in c.co_consts], c.co_names, c.co_varnames
     def compiled(text): return [parts(c) for c in compile(text, "?", "exec", dont_inherit=True).co_consts if isinstance(c, types.CodeType) and c.co_name == fn.__name__][:1]
@@ -23,7 +38,7 @@ def _source(fn):
     if [parts(fn.__code__)] not in (compiled(src), compiled("import math\n" + src)): raise Unsupported("the source file has changed since it was loaded")
     return src
 
-_ORIGINAL = {b: getattr(builtins, b) for b in BUILTINS}
+_ORIGINAL = {b: getattr(builtins, b) for b in BUILTINS}; _GCD = math.gcd
 
 def proven(fn=None, *, strict=False, quiet=False):
     """Prove and compile `fn`. If that isn't possible, `fn` stays plain Python and `fn.why` says why (`strict=True` raises)."""
@@ -41,10 +56,10 @@ def proven(fn=None, *, strict=False, quiet=False):
         @functools.wraps(fn)
         def f(*a, **k): return fn(*a, **k)
     else:
-        count = len(t.params)
+        count = len(t.params); same = _guard(fn)
         @functools.wraps(fn)
         def f(*a, **k):
-            if not k:
+            if not k and (same is None or same()):
                 r = native(*a) if len(a) == count or not fn.__defaults__ else native(*a, *fn.__defaults__[len(a) - count:])
                 if r is not MISS: return r
             return fn(*a, **k)                      # Python decides: huge numbers, errors, other types

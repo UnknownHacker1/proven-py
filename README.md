@@ -82,6 +82,7 @@ Lists are copied in. An `array('q')` is read in place, which is much faster.
 
     python3 bench/run20.py                   # prove, compare with CPython, time
     python3 tests/test_break.py              # inputs and functions meant to make it lie
+    python3 tests/test_odd.py                # odd but legal Python, such as a yield after the return
     python3 tests/test_sabotage.py 0 3       # change the fast code, expect refusal (parts 0, 1, 2)
     python3 tests/test_wider.py              # shifts, defaults, raise, swaps and so on
     python3 tests/test_loops.py              # sum, max, any, gcd, big shifts and powers

@@ -38,8 +38,13 @@ def number(e):
         if isinstance(e.op, ast.Pow) and 0 <= b <= 64: return a ** b
     return None
 
+# What may stand anywhere in the function, also where it is never reached: a `yield`, `global`, `import` or `del` there changes what Python does.
+STATEMENTS = (ast.Return, ast.Raise, ast.Assert, ast.Assign, ast.AugAssign, ast.AnnAssign, ast.If, ast.For, ast.While, ast.Break, ast.Continue, ast.Pass, ast.Expr)
+NOT_HERE = (ast.Yield, ast.YieldFrom, ast.Await, ast.Lambda, ast.NamedExpr)
+
 def simpler(e):
     """x << 3 is x * 8, x >> 3 is x // 8, x & 7 is x % 8 and ~x is -1 - x, on whole numbers of any size and sign"""
+    if (isinstance(e, ast.BinOp) and isinstance(e.op, (ast.LShift, ast.RShift, ast.BitAnd)) or isinstance(e, ast.UnaryOp)) and any(isinstance(x, ast.List) for x in ast.walk(e)): raise Unsupported("this operation on a list")
     if isinstance(e, ast.UnaryOp) and isinstance(e.op, ast.Invert): return ast.BinOp(ast.Constant(-1), ast.Sub(), e.operand)
     if not isinstance(e, ast.BinOp): return None
     a, b = number(e.left), number(e.right)
@@ -51,7 +56,9 @@ def simpler(e):
     return None
 
 class V:                                   # a value: its native atom, its spec expression, its type
-    def __init__(s, n, p, t): s.n, s.p, s.t = n, p, t
+    def __init__(s, n, p, t):
+        if len(p) > 20000: raise Unsupported("too long a formula")
+        s.n, s.p, s.t = n, p, t
 
 class Forget(ast.stmt):                    # our own step: some temporary names end here
     def __init__(s, names): super().__init__(); s.names = names
@@ -66,7 +73,8 @@ def parse(text, **parts):
 class Unroll:
     """Operations that need a loop become one, placed just before their statement: x >> k, x ** k, sum(xs), max(xs), any(...), v in xs, ...
     Expressions have no side effects here, so working one out early can only hand the call back to Python, never change an answer.
-    A number in the native code always fits 64 bits, so shifting by more than 64 is the same as shifting by 64."""
+    The claim has to hold for numbers of any size, since other code may be proved against it. So a shift's amount is only cut where that never matters:
+    0 << k is 0, and 64 + abs(r) // 2 ** 62 is at least the number of bits in r."""
     def __init__(s, f):
         s.f = f; s.n = 0; s.pre = []; s.new = []
         s.own = {a.arg for a in ast.walk(f) if isinstance(a, ast.arg)} | {n.id for n in ast.walk(f) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
@@ -92,7 +100,8 @@ class Unroll:
         if isinstance(e, ast.BinOp) and simpler(e) is None:
             if isinstance(e.op, (ast.LShift, ast.RShift)):
                 r, k, i = s.name(), s.name(), s.name()
-                s.add(f"r = X\nk = K\nif k < 0: raise ValueError\nk = min(k, 64)\nfor i in range(k): r = r {'*' if isinstance(e.op, ast.LShift) else '//'} 2", r=r, k=k, i=i, X=e.left, K=e.right); return ast.Name(r, ast.Load())
+                left = isinstance(e.op, ast.LShift)
+                s.add(f"r = X\nk = K\nif k < 0: raise ValueError\nk = min(k, {'abs(r) * k' if left else '64 + abs(r) // 4611686018427387904'})\nfor i in range(k): r = r {'*' if left else '//'} 2", r=r, k=k, i=i, X=e.left, K=e.right); return ast.Name(r, ast.Load())
             if isinstance(e.op, ast.Pow) and not 0 <= (number(e.right) if number(e.right) is not None else -1) <= 64: return s.power(e.left, e.right)
         if isinstance(e, ast.Compare) and len(e.ops) == 1 and isinstance(e.ops[0], (ast.In, ast.NotIn)) and isinstance(e.comparators[0], ast.Name):
             r, x, v = s.name(), s.name(), s.name()
@@ -163,9 +172,10 @@ class Unroll:
         if fn in ("any", "all"):
             s.add("r = N", r=r, N=ast.Constant(int(fn == "all"))); hit = item if fn == "any" else ast.UnaryOp(ast.Not(), item)
             s.pre += each([ast.If(hit, parse(f"r = {int(fn == 'any')}", r=r) + [ast.Break()], [])]); return ast.Compare(R, [ast.Eq()], [ast.Constant(1)])
-        w, seen = s.name(), s.name(); s.add("r = 0\nseen = 0", r=r, seen=seen)
+        w, seen, d = s.name(), s.name(), s.name(); s.add("r = 0\nseen = 0", r=r, seen=seen)
+        if "default" in kw: s.add("d = D", d=d, D=s.expr(kw["default"]))         # Python works it out also when it isn't needed, and it may raise
         s.pre += each(parse(f"w = X\nif seen == 0:\n    r = w\n    seen = 1\nelif w {'>' if fn == 'max' else '<'} r: r = w", w=w, r=r, seen=seen, X=item))
-        if "default" in kw: s.add("if seen == 0: r = D", r=r, seen=seen, D=s.expr(kw["default"]))
+        if "default" in kw: s.add("if seen == 0: r = d", r=r, seen=seen, d=d)
         else: s.add("if seen == 0: raise ValueError", seen=seen)
         return R
 
@@ -200,6 +210,8 @@ class Unroll:
             return s.stmt(ast.Assign([x.target], ast.BinOp(ast.parse(ast.unparse(x.target), mode="eval").body, x.op, x.value)))
         if isinstance(x, (ast.Return, ast.Assign, ast.AugAssign, ast.AnnAssign, ast.Assert)):
             x = copy.copy(x); pre = []; new = []
+            to = getattr(x, "targets", [])                          # an index in a later target sees what the earlier ones have changed
+            if (len(to) > 1 or any(isinstance(t, (ast.Tuple, ast.List)) for t in to)) and any(map(s.needs, to)): raise Unsupported("this index in an assignment to several targets")
             for k in ("value", "test", "target", "targets"):
                 v = getattr(x, k, None)
                 if isinstance(v, list): got = [s.pull(q) for q in v]; pre += [q for g in got for q in g[0]]; new += [q for g in got for q in g[2]]; setattr(x, k, [g[1] for g in got])
@@ -213,13 +225,16 @@ class Translator:
         fs = [f for f in tree.body if isinstance(f, ast.FunctionDef) and name in (None, f.name)]
         if not fs: raise Unsupported("no such function")
         self.f = f = fs[0]; self.name = f.name
+        if f.name in BUILTINS or f.name == "math": raise Unsupported(f"a function called {f.name}")
         if f.name in RESERVED or not f.name.isascii(): self.name = "f_" + "".join(c if c.isascii() else "u" for c in f.name)
         for n in ast.walk(f):
             if isinstance(n, (ast.Name, ast.arg)):
                 x = n.id if isinstance(n, ast.Name) else n.arg
                 if not x.isascii() or re.fullmatch(r"(i|end|step)_\d+|hold_\d+_\d+|made_\d+", x): raise Unsupported(f"the name {x}")
-        for n in ast.walk(f):
-            if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store) and n.id in BUILTINS: raise Unsupported(f"{n.id} is redefined")
+        for n in (n for x in f.body + f.args.defaults for n in ast.walk(x)):
+            if isinstance(n, ast.stmt) and not isinstance(n, STATEMENTS) or isinstance(n, NOT_HERE): raise Unsupported(f"`{ast.unparse(n).splitlines()[0]}`")
+            if isinstance(n, ast.Name) and not isinstance(n.ctx, ast.Load) and n.id in BUILTINS: raise Unsupported(f"{n.id} is redefined")
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in {p.arg for p in ast.walk(f.args) if isinstance(p, ast.arg)}: raise Unsupported(f"{n.func.id} is a parameter and is called")
         a = f.args
         if a.vararg or a.kwarg or a.kwonlyargs or a.posonlyargs: raise Unsupported("only plain parameters")
         f = self.f = Unroll(f).run()
@@ -374,6 +389,11 @@ class Translator:
 
     # ---- statements, each path followed to its end. ctx: what falling off, `break` and `continue` do.
     def block(self, stmts, env, ind, ctx):
+        r = self.block_(stmts, env, ind, ctx)
+        if len(r) > 3000000: raise Unsupported("too long a claim")
+        return r
+
+    def block_(self, stmts, env, ind, ctx):
         if not stmts: return ctx["end"](env, ind)
         s, rest = stmts[0], stmts[1:]
         go = lambda env2: self.block(rest, env2, ind, ctx)
@@ -419,7 +439,7 @@ class Translator:
         if isinstance(s, ast.Continue) and ctx.get("continue"): return ctx["continue"](env, ind)
         if isinstance(s, ast.While) and not s.orelse: return self.loop(s.test, s.body, None, env, ind, rest, ctx)
         if isinstance(s, ast.For) and not s.orelse and isinstance(s.target, ast.Name): return self.for_(s, env, ind, rest, ctx)
-        raise Unsupported(f"the statement `{ast.unparse(s).splitlines()[0]}`")
+        raise Unsupported(f"the statement `{ast.unparse(ast.fix_missing_locations(s)).splitlines()[0]}`")
 
     def several(self, targets, values, rest, env, ind, ctx):
         """All the values first, then the targets from left to right, as Python does."""
@@ -446,8 +466,9 @@ class Translator:
         h = f"_{self.nloop}"; it = s.iter
         if isinstance(it, ast.Call) and isinstance(it.func, ast.Name) and it.func.id == "range" and 1 <= len(it.args) <= 3:
             a = it.args; lo, hi, st = (ast.Constant(0), a[0], ast.Constant(1)) if len(a) == 1 else (a[0], a[1], a[2] if len(a) == 3 else ast.Constant(1))
-            down = isinstance(st, ast.UnaryOp) and isinstance(st.op, ast.USub) and isinstance(st.operand, ast.Constant)
-            if not down and not (isinstance(st, ast.Constant) and st.value > 0) and not isinstance(st, (ast.Name, ast.Constant)): raise Unsupported("this range step")
+            whole = lambda x: isinstance(x, ast.Constant) and type(x.value) is int and x.value > 0
+            down = isinstance(st, ast.UnaryOp) and isinstance(st.op, ast.USub) and whole(st.operand)
+            if it.keywords or not down and not whole(st) and not isinstance(st, ast.Name): raise Unsupported("this range")
             I, H, S = ast.Name("i" + h), ast.Name("end" + h), ast.Name("step" + h)
             const = down or isinstance(st, ast.Constant)
             step = st if const else S
