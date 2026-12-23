@@ -1,3 +1,5 @@
+-- Copyright 2026 Abdelrahman Teima, https://github.com/UnknownHacker1/proven-py
+-- SPDX-License-Identifier: Apache-2.0
 -- What Python's operations mean, on integers of any size. This and the flow equations are what you read to trust the claim.
 from Prim.Native.Nat use ◌-◌, ◌+◌
 from RattleGenerated.Prelude use

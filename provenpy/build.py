@@ -1,3 +1,5 @@
+# Copyright 2026 Abdelrahman Teima, https://github.com/UnknownHacker1/proven-py
+# SPDX-License-Identifier: Apache-2.0
 """Prove, compile and load one function. Linux x86-64 only, as Rattle is."""
 import ctypes, hashlib, os, pathlib, re, shutil, subprocess, sys, sysconfig, tempfile, time
 from . import translate as tr

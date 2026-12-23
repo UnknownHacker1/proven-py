@@ -1,3 +1,5 @@
+# Copyright 2026 Abdelrahman Teima, https://github.com/UnknownHacker1/proven-py
+# SPDX-License-Identifier: Apache-2.0
 """Translate a Python function into Rattle code, a specification of what Python computes, and loop invariants.
 
 The specification is a set of flow equations, one per loop: "from this state, Python's answer is ...". The contract

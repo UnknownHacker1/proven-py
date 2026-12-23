@@ -1,3 +1,5 @@
+# Copyright 2026 Abdelrahman Teima, https://github.com/UnknownHacker1/proven-py
+# SPDX-License-Identifier: Apache-2.0
 """@proven: your Python function at native speed, with a machine-checked proof that it gives Python's answer."""
 import builtins, functools, inspect, math, sys, textwrap, types
 from .translate import BUILTINS, Unsupported

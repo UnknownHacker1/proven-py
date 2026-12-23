@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use @proven, please cite it as below."
+title: "@proven: a Python compiler that has to prove its work"
+type: software
+authors:
+  - family-names: Teima
+    given-names: Abdelrahman
+    alias: UnknownHacker1
+repository-code: "https://github.com/UnknownHacker1/proven-py"
+url: "https://unknownhacker1.github.io/proven-py/"
+license: Apache-2.0
+date-released: 2026-12-23

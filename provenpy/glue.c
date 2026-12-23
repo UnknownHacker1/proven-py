@@ -1,3 +1,5 @@
+// Copyright 2026 Abdelrahman Teima, https://github.com/UnknownHacker1/proven-py
+// SPDX-License-Identifier: Apache-2.0
 // Python <-> native bridge, against CPython's stable ABI (no headers needed). Every type it doesn't know goes back to Python.
 #include <stddef.h>
 #include <stdlib.h>

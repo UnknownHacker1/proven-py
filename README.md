@@ -83,8 +83,11 @@ Lists are copied in. An `array('q')` is read in place, which is much faster.
     python3 tests/test_sabotage.py 0 3       # change the fast code, expect refusal (parts 0, 1, 2)
     python3 tests/test_wider.py              # shifts, defaults, raise, swaps and so on
     python3 tests/test_loops.py              # sum, max, any, gcd, big shifts and powers
+    python3 examples/run.py                  # prove 139 real functions, compare with CPython
     python3 tests/fuzz_programs.py 1 20      # random Python programs (seed, count)
 
 The demo page is `docs/`. Its verdicts were recorded by `docs/record.py`.
 
-Made by [Abdelrahman Teima](https://github.com/UnknownHacker1) with Claude Code, which wrote most of the code. Not affiliated with Anthropic. Apache License 2.0.
+Made by [Abdelrahman Teima](https://github.com/UnknownHacker1) with Claude Code, which wrote most of the code. Not affiliated with Anthropic.
+
+[Apache License 2.0](LICENSE). If you redistribute it or build on it, keep the [NOTICE](NOTICE) file. To cite it, use [CITATION.cff](CITATION.cff). The functions in `examples/` have their own [credits](examples/CREDITS.md).
