@@ -59,7 +59,7 @@ Checks for 64-bit overflow, index range and zero division stay in the fast code.
 
 - `translate.py`, which writes the equations, and `semantics.antt`, which says what `//`, `%`, indexing and the rest mean.
 - `glue.c`, the bridge to CPython.
-- The step from proved code to machine code. It uses Rattle's `--unproved` link, because a Python extension has no `main`.
+- The step from proved code to machine code. The proof and Rattle's type check cover the code before that step. The link is `--unproved`, because Rattle's theorem about machine code only covers whole programs, not libraries.
 - Rattle, a research preview that isn't meant for production.
 
 A native call can't be stopped with Ctrl-C, and it ends the process if the system has no memory for a list it makes.

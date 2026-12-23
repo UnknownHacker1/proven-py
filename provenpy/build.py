@@ -45,6 +45,15 @@ def step(T, W, crate, which, *extra):
 def theorem(T, W, crate):
     return step(T, W, crate, "theorem", "--antt", f"Lib.antt={W}/proofs/Lib.antt", "--antt", f"Invariants.antt={W}/proofs/Invariants.antt", "--spec", f"Lib.antt={W}/specs/Lib.antt")
 
+def typing(T, W, crate):
+    """Check the types of what was proved. Rattle says a library isn't proved without this, and only its Bazel rules run it by themselves."""
+    a = [x for x in (T / "toolchain/steps/theorem.args").read_text().splitlines() if x]; args = []
+    while a:
+        x = a.pop(0)
+        if x == "--interface": a.pop(0)
+        elif x not in ("@EXTRA@", "--untracked", "@ROOT@"): args.append(x.replace("@NAME@", crate).replace("@OUT@.theorem", f"{W}/m.typing"))
+    return run([T / "bin/rattle", "typing", *args[1:], W / "m.theorem"], cwd=T / "toolchain/root")
+
 def write(W, t, code, spec, inv):
     for d in ("src", "specs", "proofs"): (W / d).mkdir(parents=True, exist_ok=True)
     head, *parts = re.split(r"(?m)(?<=^\n)(?=#\[inline|#\[total)", (HERE / "runtime.rt").read_text(encoding="utf8"))
@@ -71,6 +80,8 @@ def prove(T, W, t, code, spec, inv):
     c, log = theorem(T, W, crate)
     (W / "proof.log").write_text(log)
     if c: raise ProofFailed(log)
+    c, log = typing(T, W, crate)
+    if c or not (W / "m.typing").exists(): raise ProofFailed(log or "the type check wrote nothing")
     return len(goals)
 
 def compile_(T, W, t):
