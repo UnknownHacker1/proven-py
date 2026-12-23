@@ -6,6 +6,8 @@
 
 [How it works, in detail, with a version you can try to break](https://unknownhacker1.github.io/proven-py/)
 
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/UnknownHacker1/proven-py/blob/main/examples/try_proven.ipynb) Try it in your browser. Nothing to install, but you need a Google account.
+
 Tools that make Python fast give you a second version of your code, and you have to trust that it still does the same thing. With `@proven`, the fast version can't run until there's a proof that it matches.
 
 It's built for people who want the speed but can't live with a wrong answer. If it has to choose between fast and right, it picks right.
