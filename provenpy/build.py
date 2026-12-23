@@ -9,6 +9,8 @@ VERSION = "1"
 
 ALLOCATOR = "#[global_allocator]\nstatic ALLOCATOR: std::alloc::Heap = std::alloc::Heap;\n\n"
 
+LIBRARY = "core os access heap global alloc std".split()
+
 MISS = object()                                     # the native code's "ask Python"
 
 class ProofFailed(Exception): pass
@@ -84,13 +86,15 @@ def prove(T, W, t, code, spec, inv):
     if c or not (W / "m.typing").exists(): raise ProofFailed(log or "the type check wrote nothing")
     return len(goals)
 
-def compile_(T, W, t):
-    L = T / "lib"; crate = t.name; R = T / "bin/rattle"
-    deps = [L / f"{x}.rto" for x in "core os access heap global alloc std".split()]
-    for a in ([R, "object", "-O3", "--crate-name", crate, "--output", W / "m.rto", W / "m.rtb", *[L / f"{x}.rtg" for x in "core os access heap global alloc std".split()]],
+def compile_(T, W, t, whole=True):
+    """`whole` compiles the function together with Rattle's library, so that calls into it can be inlined."""
+    L = T / "lib"; crate = t.name; R = T / "bin/rattle"; B = T / "toolchain/root/bazel-out/k8-fastbuild/bin/library"
+    deps = [L / f"{x}.rto" for x in LIBRARY]
+    below = ["--whole-program", *[B / x / f"{x}.rtb" for x in LIBRARY], W / "m.rtb"] if whole else [W / "m.rtb", *[L / f"{x}.rtg" for x in LIBRARY]]
+    for a in ([R, "object", "-O3", "--crate-name", crate, "--output", W / "m.rto", *below],
               [R, "imports", "--crate-name", crate, "--output", W / "i.o", *deps, W / "m.rto"],
               ["gcc", "-shared", "-Wl,-z,nodelete", W / "i.o", "-o", W / "image.so"],
-              [R, "link", "--unproved", "--crate-name", crate, "--output", W / "native.so", "--image", W / "image.so", *deps, W / "m.rto"],
+              [R, "link", "--unproved", "--crate-name", crate, "--output", W / "native.so", "--image", W / "image.so", *([] if whole else deps), W / "m.rto"],
               ["gcc", "-O2", "-shared", "-fPIC", "-Wall", "-Werror", f"-DKINDS=\"{''.join('l' if k == tr.LIST else 'i' for _, k in t.params)}\"", f"-DPYMINOR={sys.version_info[1]}", f"-DBOOL={int(t.ret == tr.BOOL)}", f"-DNPARAMS={len(t.params)}", glue(W, t), "-o", W / "glue.so"]):
         c, log = run(a)
         if c: raise RuntimeError(log)
